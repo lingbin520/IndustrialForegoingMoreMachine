@@ -2,5 +2,20 @@
   "itemGroup.ifmoremachine": "Industrial Foregoing: More Machine",
   "block.ifmoremachine.industrial_furnace": "Industrial Furnace",
   "gui.ifmoremachine.energy": "Energy: %s / %s FE",
-  "tooltip.ifmoremachine.industrial_furnace": "Smelts items using Forge Energy"
+  "tooltip.ifmoremachine.industrial_furnace": "Smelts items using Forge Energy",
+  "block.ifmoremachine.low_combustion_casing": "Low-Tier Combustion Generator Casing",
+  "block.ifmoremachine.low_combustion_core": "Low-Tier Combustion Generator Core",
+  "block.ifmoremachine.low_combustion_controller": "Low-Tier Combustion Generator Controller",
+  "block.ifmoremachine.low_combustion_energy_port": "Low-Tier Energy Output Port",
+  "block.ifmoremachine.low_combustion_item_port": "Low-Tier Item Input Port",
+  "block.ifmoremachine.low_combustion_fluid_port": "Low-Tier Fluid Input Port",
+  "message.ifmoremachine.low_combustion.incomplete": "Structure incomplete: needs 1 controller, 1 core and exactly 1 energy output port (item / fluid input ports are optional, at most one each)",
+  "gui.ifmoremachine.low_combustion.generation": "Generation: %s FE/t",
+  "gui.ifmoremachine.low_combustion.output": "Output: %s FE/t",
+  "gui.ifmoremachine.low_combustion.energy": "Energy: %s / %s FE",
+  "gui.ifmoremachine.low_combustion.status_formed": "Structure formed",
+  "gui.ifmoremachine.low_combustion.status_unformed": "Structure incomplete",
+  "gui.ifmoremachine.low_combustion.status_burning": "Burning",
+  "gui.ifmoremachine.low_combustion.status_idle": "Idle",
+  "gui.ifmoremachine.low_combustion.remaining": "Remaining: %s s"
 }

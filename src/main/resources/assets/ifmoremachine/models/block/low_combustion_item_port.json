@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "ifmoremachine:block/low_combustion_item_port"
+  }
+}

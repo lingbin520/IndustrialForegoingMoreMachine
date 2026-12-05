@@ -58,6 +58,18 @@ IndustrialForegoingMoreMachine/
 │  │  ├─ IndustrialFurnaceBlock.java        # 方块：ticker、右键开界面、掉落
 │  │  ├─ IndustrialFurnaceBlockEntity.java  # 机器逻辑：耗电、烧炼、存档、能力
 │  │  └─ IndustrialFurnaceMenu.java         # 槽位 + 数据同步
+│  ├─ generator/                    # 小型低端火力发电机（3x3x3 多方块）
+│  │  ├─ LowCombustionStructure.java        # 结构校验（形状 + 端口数量）
+│  │  ├─ LowCombustionControllerBlockEntity.java  # 发电逻辑、燃料、数据同步
+│  │  ├─ LowCombustionControllerBlock.java  # 控制器方块（带 FACING）
+│  │  ├─ LowCombustionPortBlockEntity.java  # 三种端口共用的缓存/能力
+│  │  ├─ LowCombustion*PortBlock.java       # 能量 / 物品 / 流体端口方块
+│  │  ├─ LowCombustionCasingBlock.java      # 外壳
+│  │  ├─ LowCombustionCoreBlock.java        # 核心
+│  │  ├─ LowCombustionFuels.java            # 物品/流体燃料表
+│  │  ├─ LowCombustionMenu.java             # 界面容器
+│  │  └─ client/LowCombustionScreen.java    # 仿工业先锋风格的界面
+│  ├─ command/MMCommands.java       # 调试命令 /ifmoremachine selftest
 │  └─ client/
 │     ├─ MMClient.java              # 客户端事件（只注册界面）
 │     └─ IndustrialFurnaceScreen.java       # 无贴图自绘界面
@@ -132,7 +144,64 @@ IndustrialForegoingMoreMachine/
 
 ---
 
-## 6. 照着做：再加一台机器
+## 6. 多方块结构：小型低端火力发电机
+
+3×3×3 的火力发电机。控制器放在**中间层的正面**，放置时正面朝向你，机器朝你的反方向延伸。
+
+```
+第 3 层（上）      第 2 层（中）            第 1 层（下）
+外壳 外壳 外壳      外壳  外壳  外壳         外壳 外壳 外壳
+外壳 外壳 外壳      外壳  核心  外壳         外壳 外壳 外壳
+外壳 外壳 外壳      外壳  外壳  控制器        外壳 外壳 外壳
+```
+
+规则（控制器每 20 tick 自动重新校验一次，右键也会立即校验）：
+
+- 除“核心 + 控制器”外，其余都是**外壳**；任意一格外壳都可以换成端口。
+- 三种端口**每种最多一个**，其中**能量输出口必须正好一个**，否则结构不成立（右键会在动作栏提示）。
+- 控制器**不能插插件**，界面里也没有机器槽位。
+
+### 端口参数
+
+| 方块 | 缓存 | 说明 |
+| --- | --- | --- |
+| 低端能量输出口 | 10,000 FE | 每 tick 向相邻方块输出 256 FE |
+| 低端物品输入口 | 4 格 × 64 个 | 控制器从这里取燃料 |
+| 低端流体输入口 | 4,000 mB（4 B） | 控制器从这里抽燃料 |
+
+### 发电
+
+- 额定 **250 FE/t**，发出的电先进能量端口缓存，再由端口往外送。
+- 物品燃料沿用原版熔炉燃烧时间（煤 1600 tick、木板 300 tick……）。
+- 流体燃料：岩浆 1 tick/mB（一桶 1000 tick）、工业先锋生物燃料 4 tick/mB。
+- 能量缓存满了会自动暂停燃烧，不浪费燃料。
+
+### 自测命令
+
+游戏内（需要 OP）执行：
+
+```
+/ifmoremachine selftest
+```
+
+它会在出生点上空搭一台完整的发电机，依次验证：结构成形 → 烧煤发电 → 敲掉外壳后失效 → 放回后恢复 → 重复能量端口被拒绝 → 换流体燃料烧岩浆。结果同时写进服务器日志和聊天栏。
+
+### 配方
+
+6 个方块都是有序合成，中间那格统一用 `industrialforegoing:machine_frame/pity` 标签（简陋机器框架）：
+
+| 方块 | 图案（从上到下） |
+| --- | --- |
+| 外壳 | 铁锭 铁锭 铁锭 / 铁锭 框架 铁锭 / 平滑石头台阶 ×3 |
+| 核心 | 铁栏杆 熔炉 铁栏杆 / 熔炉 框架 熔炉 / 铁栏杆 熔炉 铁栏杆 |
+| 控制器 | 铁锭 铁块 铁锭 / 铁锭 框架 铁锭 / 平滑石头 ×3 |
+| 能量输出口 | 石头 红石 石头 / 红石 框架 红石 / 石头 红石块 石头 |
+| 物品输入口 | 石头 木桶 石头 / 木板 框架 木板 / 石头 木板 石头 |
+| 流体输入口 | 石头 桶 石头 / 桶 框架 桶 / 石头 桶 石头 |
+
+---
+
+## 7. 照着做：再加一台机器
 
 以“电力粉碎机”为例，需要动的文件：
 
@@ -151,7 +220,7 @@ IndustrialForegoingMoreMachine/
 
 ---
 
-## 7. 开发环境里的 JEI / Jade / Jade Addons
+## 8. 开发环境里的 JEI / Jade / Jade Addons
 
 `runClient` 里已经自带这三个模组，方便查配方和看方块状态。**它们不会成为玩家安装本模组时的前置**：用的是 `localRuntime`，只影响开发运行，不写进 jar 的依赖，也不出现在发布的 POM 里。
 
@@ -176,7 +245,7 @@ localRuntime "maven.modrinth:jade-addons-forge:${jade_addons_version}"
 
 ---
 
-## 8. 和工业先锋的联动
+## 9. 和工业先锋的联动
 
 工业先锋的机器不是直接基于 NeoForge，而是基于它自己的库 **Titanium**：
 
@@ -215,7 +284,7 @@ localRuntime "curse.maven:jade-324717:5444008"
 
 ---
 
-## 9. 关于代理（很重要）
+## 10. 关于代理（很重要）
 
 `maven.neoforged.net` 在国内经常被 DNS 污染，直连会超时，所以这台机器上把代理写在了**用户级** Gradle 配置里：
 
@@ -238,7 +307,7 @@ systemProp.https.proxyPort=7890
 
 ---
 
-## 10. 改名 / 换包名
+## 11. 改名 / 换包名
 
 想把 `ifmoremachine` 换成别的 ID，按顺序改：
 
@@ -253,7 +322,7 @@ systemProp.https.proxyPort=7890
 
 ---
 
-## 11. 发布到 CurseForge / Modrinth
+## 12. 发布到 CurseForge / Modrinth
 
 1. `gradlew build`，拿到 `build/libs/ifmoremachine-0.1.0.jar`（不要传 `-sources` / `-dev` 结尾的 jar）；
 2. 上传时把依赖写清楚：
@@ -264,10 +333,13 @@ systemProp.https.proxyPort=7890
 
 ---
 
-## 12. 常见问题
+## 13. 常见问题
 
 **Q：Gradle 同步卡在 `createMinecraftArtifacts` / 下载超时？**
-A：九成是代理没开或端口不对，检查 `gradle.properties` 第 8 节；也可以在 IDEA 里 `File → Invalidate Caches` 后重试。
+A：九成是代理没开或端口不对，检查第 10 节的代理说明；也可以在 IDEA 里 `File → Invalidate Caches` 后重试。
+
+**Q：多方块结构搭好了，右键控制器还是提示“结构不完整”？**
+A：检查三点：① 是不是 3×3×3 全满（27 块）；② 核心是否在中间层正中心、控制器是否在中间层正对核心的那一面；③ 能量输出口是不是**正好一个**（两个也会判定失败）。控制器每 20 tick 自动重新校验，改完等 1 秒再右键。
 
 **Q：`runClient` 启动报 `NoSuchMethodError` / `ClassNotFoundException`？**
 A：多半是 IF 或 Titanium 版本和游戏对不上。三者的对应关系：IF `1.21-3.6.x` ↔ Titanium `1.21-4.0.x` ↔ Minecraft `1.21.1`。
@@ -283,25 +355,27 @@ A：在 `IndustrialFurnaceBlockEntity#tick` 里打断点，用 `runClient` 启�
 
 ---
 
-## 13. 这个工程已经验证过的事
+## 14. 这个工程已经验证过的事
 
 在交付前，这套工程实际跑过下面这些检查（不是“理论上能跑”）：
 
 | 检查 | 结果 |
 | --- | --- |
-| `gradlew build`（Java 21 + NeoForge 21.1.268 + MDG 2.0.149 + Gradle 9.2.1） | ✅ 通过，产物 `build/libs/ifmoremachine-0.1.0.jar`（约 35 KB） |
+| `gradlew build`（Java 21 + NeoForge 21.1.268 + MDG 2.0.149 + Gradle 9.2.1） | ✅ 通过，产物 `build/libs/ifmoremachine-0.1.0.jar` |
 | 依赖解析：`com.buuz135:industrialforegoing:1.21-3.6.40` + `com.hrznstudio:titanium:1.21-4.0.57` | ✅ 从 `maven.blamejared.com` 正常下载并进入类路径 |
 | `gradlew runData`（数据生成） | ✅ 模组列表里同时出现 Industrial Foregoing、Titanium 与本模组，配置文件正常生成 |
 | `gradlew runServer`（专用服务器） | ✅ `Done (3.9s)!`，模组初始化无异常、无 mixin 冲突 |
 | `gradlew runClient`（客户端） | ✅ 实际打开游戏并进入世界；JEI 加载 1895 个物品、Jade 收到服务器配置，客户端无崩溃 |
-| 配方 / 战利品表 / 方块标签解析 | ✅ 带本模组时服务器加载 **1470** 条配方，去掉本模组配方后是 **1469** 条，说明配方确实被正确加载 |
+| 配方 / 战利品表 / 方块标签解析 | ✅ 服务器加载 **1476** 条配方（原 1470 + 新增 6 条），无解析错误 |
+| 多方块结构逻辑（`/ifmoremachine selftest`） | ✅ 7 项全过：结构成形、烧煤发电、敲掉外壳失效、放回恢复、重复能量端口被拒、流体版成形、烧岩浆发电 |
+| 6 个新方块的模型 / 贴图 / 方块状态 | ✅ 客户端资源加载无 `ifmoremachine` 相关报错 |
 | `neoforge.mods.toml` 占位符替换、UTF-8、`icon.png`、`pack.mcmeta` | ✅ 均正确打进 jar |
 
-> 客户端界面（机器 GUI）只验证了能正常注册和进入世界，**还没有用鼠标实际打开过工业熔炉的界面**——你进游戏放一台机器右键试试，有问题把日志发我。
+> 多方块机器的**界面**还没有用鼠标实际打开验证过（界面代码已编译、客户端注册无报错）。你进游戏搭一台，右键控制器看看：布局、配色、能量条和进度条有问题就把截图/日志发我。
 
 ---
 
-## 14. 建议的下一步
+## 15. 建议的下一步
 
 1. 把 `mod_authors`、`mod_description`、`mod_group_id` 换成你自己的信息；
 2. 删掉示例机器或把它改造成你真正想要的第一台机器；

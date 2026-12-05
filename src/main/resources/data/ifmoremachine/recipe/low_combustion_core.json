@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["BFB", "FMF", "BFB"],
+  "key": {
+    "B": { "item": "minecraft:iron_bars" },
+    "M": { "item": "minecraft:furnace" },
+    "F": { "tag": "industrialforegoing:machine_frame/pity" }
+  },
+  "result": { "count": 1, "id": "ifmoremachine:low_combustion_core" }
+}

@@ -1,6 +1,7 @@
 package com.ifmore.machine.client;
 
 import com.ifmore.machine.MoreMachine;
+import com.ifmore.machine.generator.client.LowCombustionScreen;
 import com.ifmore.machine.registry.MMMenus;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -19,6 +20,7 @@ public final class MMClient {
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(MMMenus.INDUSTRIAL_FURNACE.get(), IndustrialFurnaceScreen::new);
+        event.register(MMMenus.INDUSTRIAL_FURNACE.get(), com.ifmore.machine.client.IndustrialFurnaceScreen::new);
+        event.register(MMMenus.LOW_COMBUSTION_CONTROLLER.get(), LowCombustionScreen::new);
     }
 }

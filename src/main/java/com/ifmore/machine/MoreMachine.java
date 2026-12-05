@@ -1,18 +1,21 @@
 package com.ifmore.machine;
 
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.slf4j.Logger;
+
 import com.ifmore.machine.registry.MMBlockEntities;
 import com.ifmore.machine.registry.MMBlocks;
 import com.ifmore.machine.registry.MMCreativeTabs;
 import com.ifmore.machine.registry.MMItems;
 import com.ifmore.machine.registry.MMMenus;
 import com.mojang.logging.LogUtils;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import org.slf4j.Logger;
 
 /**
  * Industrial Foregoing More Machine 的主类。
@@ -20,7 +23,7 @@ import org.slf4j.Logger;
  * <p>这个类只做三件事：
  * <ol>
  *     <li>把各个 {@code DeferredRegister} 挂到模组事件总线上；</li>
- *     <li>注册方块实体的能力（物品栏 / 能量），这样工业先锋的管道、机器才能和我们的机器交互；</li>
+ *     <li>注册方块实体的能力（物品栏 / 能量 / 流体），这样工业先锋的管道、机器才能和我们的机器交互；</li>
  *     <li>注册配置文件。</li>
  * </ol>
  */
@@ -41,6 +44,9 @@ public final class MoreMachine {
         MMCreativeTabs.TABS.register(modEventBus);
 
         modEventBus.addListener(this::registerCapabilities);
+
+        // 调试命令 /ifmoremachine selftest（游戏内自测）
+        NeoForge.EVENT_BUS.addListener(com.ifmore.machine.command.MMCommands::register);
 
         // 通用配置：机器耗电、速度等
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
@@ -65,5 +71,21 @@ public final class MoreMachine {
                 Capabilities.EnergyStorage.BLOCK,
                 MMBlockEntities.INDUSTRIAL_FURNACE.get(),
                 (blockEntity, side) -> blockEntity.getEnergyStorage());
+
+        // 小型低端火力发电机的端口：只暴露与端口类型匹配的能力
+        event.registerBlockEntity(
+                Capabilities.EnergyStorage.BLOCK,
+                MMBlockEntities.LOW_COMBUSTION_PORT.get(),
+                (blockEntity, side) -> blockEntity.getEnergyCapability());
+
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                MMBlockEntities.LOW_COMBUSTION_PORT.get(),
+                (blockEntity, side) -> blockEntity.getItemCapability());
+
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                MMBlockEntities.LOW_COMBUSTION_PORT.get(),
+                (blockEntity, side) -> blockEntity.getFluidCapability());
     }
 }

@@ -1,5 +1,11 @@
 {
   "values": [
-    "ifmoremachine:industrial_furnace"
+    "ifmoremachine:industrial_furnace",
+    "ifmoremachine:low_combustion_casing",
+    "ifmoremachine:low_combustion_core",
+    "ifmoremachine:low_combustion_controller",
+    "ifmoremachine:low_combustion_energy_port",
+    "ifmoremachine:low_combustion_item_port",
+    "ifmoremachine:low_combustion_fluid_port"
   ]
 }

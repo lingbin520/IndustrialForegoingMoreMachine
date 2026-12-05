@@ -2,5 +2,20 @@
   "itemGroup.ifmoremachine": "工业先锋：更多机器",
   "block.ifmoremachine.industrial_furnace": "工业熔炉",
   "gui.ifmoremachine.energy": "能量：%s / %s FE",
-  "tooltip.ifmoremachine.industrial_furnace": "消耗能量烧炼物品"
+  "tooltip.ifmoremachine.industrial_furnace": "消耗能量烧炼物品",
+  "block.ifmoremachine.low_combustion_casing": "小型低端火力发电机外壳",
+  "block.ifmoremachine.low_combustion_core": "小型低端火力发电机核心",
+  "block.ifmoremachine.low_combustion_controller": "小型低端火力发电机控制器",
+  "block.ifmoremachine.low_combustion_energy_port": "低端能量输出口",
+  "block.ifmoremachine.low_combustion_item_port": "低端物品输入口",
+  "block.ifmoremachine.low_combustion_fluid_port": "低端流体输入口",
+  "message.ifmoremachine.low_combustion.incomplete": "结构不完整：需要控制器、核心各一个，能量输出口恰好一个（物品/流体输入口可选，各最多一个）",
+  "gui.ifmoremachine.low_combustion.generation": "发电：%s FE/t",
+  "gui.ifmoremachine.low_combustion.output": "输出：%s FE/t",
+  "gui.ifmoremachine.low_combustion.energy": "能量：%s / %s FE",
+  "gui.ifmoremachine.low_combustion.status_formed": "结构完整",
+  "gui.ifmoremachine.low_combustion.status_unformed": "结构不完整",
+  "gui.ifmoremachine.low_combustion.status_burning": "燃烧中",
+  "gui.ifmoremachine.low_combustion.status_idle": "待机",
+  "gui.ifmoremachine.low_combustion.remaining": "剩余：%s 秒"
 }

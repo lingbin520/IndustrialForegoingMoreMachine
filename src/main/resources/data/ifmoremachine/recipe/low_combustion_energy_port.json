@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SRS", "RFR", "SBS"],
+  "key": {
+    "S": { "item": "minecraft:stone" },
+    "R": { "item": "minecraft:redstone" },
+    "B": { "item": "minecraft:redstone_block" },
+    "F": { "tag": "industrialforegoing:machine_frame/pity" }
+  },
+  "result": { "count": 1, "id": "ifmoremachine:low_combustion_energy_port" }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["III", "IFI", "SSS"],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "F": { "tag": "industrialforegoing:machine_frame/pity" },
+    "S": { "item": "minecraft:smooth_stone_slab" }
+  },
+  "result": { "count": 1, "id": "ifmoremachine:low_combustion_casing" }
+}

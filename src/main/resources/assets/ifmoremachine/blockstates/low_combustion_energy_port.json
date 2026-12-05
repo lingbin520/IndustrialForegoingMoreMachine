@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "ifmoremachine:block/low_combustion_energy_port"
+    }
+  }
+}

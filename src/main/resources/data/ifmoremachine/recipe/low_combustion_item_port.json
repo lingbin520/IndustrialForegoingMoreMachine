@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SBS", "PFP", "SPS"],
+  "key": {
+    "S": { "item": "minecraft:stone" },
+    "B": { "item": "minecraft:barrel" },
+    "P": { "tag": "minecraft:planks" },
+    "F": { "tag": "industrialforegoing:machine_frame/pity" }
+  },
+  "result": { "count": 1, "id": "ifmoremachine:low_combustion_item_port" }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SBS", "BFB", "SBS"],
+  "key": {
+    "S": { "item": "minecraft:stone" },
+    "B": { "item": "minecraft:bucket" },
+    "F": { "tag": "industrialforegoing:machine_frame/pity" }
+  },
+  "result": { "count": 1, "id": "ifmoremachine:low_combustion_fluid_port" }
+}
