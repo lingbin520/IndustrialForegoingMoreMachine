@@ -227,7 +227,7 @@ public class LowCombustionPortBlockEntity extends BlockEntity implements Contain
         FluidStack containerFluid = handler.getFluidInTank(0);
 
         if (!containerFluid.isEmpty()) {
-            // 容器 -> 罐子
+            // 容器 -> 罐子（只做这个方向，避免空桶/满桶来回倒）
             int space = fluidTank.getCapacity() - fluidTank.getFluidAmount();
             if (space > 0) {
                 FluidStack drained = handler.drain(Math.min(space, containerFluid.getAmount()),
@@ -239,15 +239,6 @@ public class LowCombustionPortBlockEntity extends BlockEntity implements Contain
                         changed = true;
                     }
                 }
-            }
-        } else if (!fluidTank.getFluid().isEmpty()) {
-            // 罐子 -> 空容器
-            FluidStack available = fluidTank.getFluid();
-            int filled = handler.fill(available.copy(), IFluidHandler.FluidAction.SIMULATE);
-            if (filled > 0) {
-                handler.fill(available.copyWithAmount(filled), IFluidHandler.FluidAction.EXECUTE);
-                fluidTank.drain(filled, IFluidHandler.FluidAction.EXECUTE);
-                changed = true;
             }
         }
 
