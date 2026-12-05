@@ -20,6 +20,10 @@ public final class IfPanel {
     public static final int SLOT_DARK = 0xFF373737;
     public static final int SLOT_LIGHT = 0xFFC6C6C6;
 
+    /** 原版 18×18 的槽位贴图（textures/gui/sprites/container/slot.png）。 */
+    private static final net.minecraft.resources.ResourceLocation SLOT_SPRITE =
+            net.minecraft.resources.ResourceLocation.withDefaultNamespace("container/slot");
+
     public static final int TEXT = 0xFF3F3F3F;
     public static final int TEXT_DIM = 0xFF5C5C5C;
 
@@ -47,11 +51,9 @@ public final class IfPanel {
         graphics.fill(x + width - 2, y + 2, x + width - 1, y + height - 2, BORDER_DARK);
     }
 
+    /** 直接画原版槽位贴图，和原版容器界面完全一致。 */
     public static void drawSlot(GuiGraphics graphics, int x, int y) {
-        graphics.fill(x - 1, y - 1, x + 17, y + 17, SLOT_DARK);
-        graphics.fill(x, y, x + 16, y + 16, SLOT_BG);
-        graphics.fill(x, y, x + 16, y + 1, SLOT_LIGHT);
-        graphics.fill(x, y, x + 1, y + 16, SLOT_LIGHT);
+        graphics.blitSprite(SLOT_SPRITE, x, y, 18, 18);
     }
 
     /** 竖向进度条（从下往上填充）。 */
