@@ -14,10 +14,10 @@ import net.neoforged.neoforge.fluids.FluidStack;
  */
 public class LowCombustionFluidPortScreen extends IfMachineScreen<LowCombustionFluidPortMenu> {
 
-    private static final int TANK_X = 20;
-    private static final int TANK_Y = 20;
-    private static final int TANK_WIDTH = 14;
-    private static final int TANK_HEIGHT = 48;
+    private static final int TANK_X = 76;
+    private static final int TANK_Y = 16;
+    private static final int TANK_WIDTH = 24;
+    private static final int TANK_HEIGHT = 56;
 
     public LowCombustionFluidPortScreen(LowCombustionFluidPortMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -39,10 +39,10 @@ public class LowCombustionFluidPortScreen extends IfMachineScreen<LowCombustionF
         String name = fluid.isEmpty()
                 ? Component.translatable("gui.ifmoremachine.low_combustion.tank_empty").getString()
                 : fluid.getHoverName().getString();
-        graphics.drawString(this.font, name, x + 80, y + 20, IfPanel.TEXT, false);
+        graphics.drawString(this.font, name, x + 10, y + 24, IfPanel.TEXT, false);
         graphics.drawString(this.font,
                 Component.translatable("gui.ifmoremachine.low_combustion.tank_amount", amount, capacity).getString(),
-                x + 80, y + 31, IfPanel.TEXT, false);
+                x + 10, y + 36, IfPanel.TEXT, false);
     }
 
     @Override

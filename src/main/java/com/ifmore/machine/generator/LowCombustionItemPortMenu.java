@@ -35,9 +35,11 @@ public class LowCombustionItemPortMenu extends AbstractContainerMenu {
         this.blockEntity = blockEntity;
 
         ItemStackHandler inventory = blockEntity == null ? new ItemStackHandler(MACHINE_SLOTS) : blockEntity.getInventory();
-        for (int index = 0; index < MACHINE_SLOTS; index++) {
-            this.addSlot(new SlotItemHandler(inventory, index, 44 + index * 18, 30));
-        }
+        // 4 格按 2×2 居中摆放
+        this.addSlot(new SlotItemHandler(inventory, 0, 71, 25));
+        this.addSlot(new SlotItemHandler(inventory, 1, 89, 25));
+        this.addSlot(new SlotItemHandler(inventory, 2, 71, 43));
+        this.addSlot(new SlotItemHandler(inventory, 3, 89, 43));
 
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {

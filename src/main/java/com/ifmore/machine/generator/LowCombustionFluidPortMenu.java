@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class LowCombustionFluidPortMenu extends AbstractContainerMenu {
 
-    private static final int MACHINE_SLOTS = 2;
+    private static final int MACHINE_SLOTS = 1;
     private static final int PLAYER_SLOTS = 36;
 
     @Nullable
@@ -43,18 +43,11 @@ public class LowCombustionFluidPortMenu extends AbstractContainerMenu {
 
         ItemStackHandler inventory = blockEntity == null ? new ItemStackHandler(MACHINE_SLOTS) : blockEntity.getInventory();
 
-        // 容器输入槽：只接受带流体能力的物品（桶、胶囊等）
-        this.addSlot(new SlotItemHandler(inventory, 0, 52, 20) {
+        // 流体条右侧的放桶格：只接受带流体能力的物品（桶、胶囊等）
+        this.addSlot(new SlotItemHandler(inventory, 0, 116, 36) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getCapability(Capabilities.FluidHandler.ITEM) != null;
-            }
-        });
-        // 处理后的容器输出槽
-        this.addSlot(new SlotItemHandler(inventory, 1, 52, 44) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
             }
         });
 
