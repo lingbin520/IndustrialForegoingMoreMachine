@@ -166,6 +166,8 @@ IndustrialForegoingMoreMachine/
 
 ### 界面
 
+![控制器界面](docs/gui-controller.png)
+
 - 浅灰面板 + 深色边框 + 居中标题，配色取自工业先锋的 GUI 贴图（`industrialforegoing:textures/gui/machines.png`：底色 `#ADADAD`、边框 `#373737`）。
 - 左侧两条竖条：红色是能量缓存，青绿色是当前燃料的燃烧进度。
 - 右侧显示：发电 250 FE/t、输出 256 FE/t、能量 x / 10000 FE、状态（燃烧中 / 待机 / 结构不完整）、剩余燃烧秒数。

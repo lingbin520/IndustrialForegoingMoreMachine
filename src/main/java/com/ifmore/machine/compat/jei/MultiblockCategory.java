@@ -71,7 +71,9 @@ public class MultiblockCategory implements IRecipeCategory<MultiblockRecipe> {
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, MultiblockRecipe recipe, IFocusGroup focuses) {
-        // 纯展示页：图案在 draw 里画，不需要 JEI 的槽位
+        // 图案是在 draw 里手动画的，这里只挂一个不可见的产物，保证 JEI 认为这条配方有内容
+        builder.addInvisibleIngredients(mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT)
+                .addItemStack(new ItemStack(MMBlocks.LOW_COMBUSTION_CONTROLLER.get()));
     }
 
     @Override
