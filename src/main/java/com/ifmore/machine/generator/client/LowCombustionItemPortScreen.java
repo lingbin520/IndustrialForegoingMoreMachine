@@ -8,6 +8,8 @@ import net.minecraft.world.entity.player.Inventory;
 
 /**
  * 低端物品输入口的界面：4 格 × 64 个物品。
+ *
+ * <p>具体参数写在物品描述里，界面里不再重复显示。
  */
 public class LowCombustionItemPortScreen extends IfMachineScreen<LowCombustionItemPortMenu> {
 
@@ -18,8 +20,5 @@ public class LowCombustionItemPortScreen extends IfMachineScreen<LowCombustionIt
     @Override
     protected void renderContent(GuiGraphics graphics, int x, int y, float partialTick, int mouseX, int mouseY) {
         renderCenteredTitle(graphics);
-        graphics.drawString(this.font,
-                Component.translatable("gui.ifmoremachine.low_combustion.item_port_hint").getString(),
-                x + 8, y + 56, com.ifmore.machine.client.IfPanel.TEXT_DIM, false);
     }
 }

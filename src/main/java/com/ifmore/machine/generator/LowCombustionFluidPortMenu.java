@@ -10,10 +10,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
@@ -23,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>左边是 4 B 的流体罐，中间一个容器槽：放一桶岩浆 / 生物燃料进去，
  * 会把流体倒进罐子、空桶留回槽里；反过来放空桶也能从罐子里接流体。
+ * 真正处理桶的逻辑在 {@link LowCombustionPortBlockEntity#fluidTick} 里，每 tick 执行。
  */
 public class LowCombustionFluidPortMenu extends AbstractContainerMenu {
 
@@ -31,7 +28,6 @@ public class LowCombustionFluidPortMenu extends AbstractContainerMenu {
 
     @Nullable
     private final LowCombustionPortBlockEntity blockEntity;
-    private boolean processing;
 
     public static LowCombustionFluidPortMenu create(int containerId, Inventory playerInventory, FriendlyByteBuf buffer) {
         BlockPos pos = buffer.readBlockPos();
@@ -75,74 +71,6 @@ public class LowCombustionFluidPortMenu extends AbstractContainerMenu {
     @Nullable
     public LowCombustionPortBlockEntity getBlockEntity() {
         return blockEntity;
-    }
-
-    @Override
-    public void slotsChanged(Container container) {
-        super.slotsChanged(container);
-        if (processing || blockEntity == null) {
-            return;
-        }
-        if (blockEntity.getLevel() == null || blockEntity.getLevel().isClientSide) {
-            return;
-        }
-        processContainerSlot();
-    }
-
-    /**
-     * 处理容器槽：把容器里的流体倒进罐子，或者用罐子里的流体装满容器。
-     * 为了不弄丢物品，一次只处理 1 个容器。
-     */
-    private void processContainerSlot() {
-        Slot input = this.slots.get(0);
-        ItemStack stack = input.getItem();
-        if (stack.isEmpty() || stack.getCount() != 1) {
-            return;
-        }
-
-        IFluidHandlerItem handler = stack.getCapability(Capabilities.FluidHandler.ITEM);
-        if (handler == null) {
-            return;
-        }
-
-        FluidTank fluidTank = blockEntity.getFluidTank();
-        processing = true;
-        try {
-            boolean changed = false;
-            FluidStack containerFluid = handler.getFluidInTank(0);
-
-            if (!containerFluid.isEmpty()) {
-                // 容器 -> 罐子
-                int space = fluidTank.getCapacity() - fluidTank.getFluidAmount();
-                if (space > 0) {
-                    FluidStack drained = handler.drain(Math.min(space, containerFluid.getAmount()),
-                            IFluidHandler.FluidAction.SIMULATE);
-                    if (!drained.isEmpty()) {
-                        int filled = fluidTank.fill(drained, IFluidHandler.FluidAction.EXECUTE);
-                        if (filled > 0) {
-                            handler.drain(filled, IFluidHandler.FluidAction.EXECUTE);
-                            changed = true;
-                        }
-                    }
-                }
-            } else if (!fluidTank.getFluid().isEmpty()) {
-                // 罐子 -> 容器（空桶接流体）
-                FluidStack available = fluidTank.getFluid();
-                int filled = handler.fill(available.copy(), IFluidHandler.FluidAction.SIMULATE);
-                if (filled > 0) {
-                    handler.fill(available.copyWithAmount(filled), IFluidHandler.FluidAction.EXECUTE);
-                    fluidTank.drain(filled, IFluidHandler.FluidAction.EXECUTE);
-                    changed = true;
-                }
-            }
-
-            if (changed) {
-                ItemStack containerStack = handler.getContainer();
-                input.set(containerStack.isEmpty() ? ItemStack.EMPTY : containerStack);
-            }
-        } finally {
-            processing = false;
-        }
     }
 
     @Override

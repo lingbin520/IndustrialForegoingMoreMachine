@@ -95,34 +95,63 @@ public final class MMCommands {
             ok &= check(report, "界面成形标记", controller.getDataAccess()
                     .get(LowCombustionControllerBlockEntity.DATA_FORMED) == 1);
 
-            // 1. 烧煤
+            // 1. 烧煤：能量端口应该被充满到 10,000 FE
             LowCombustionPortBlockEntity itemPort = itemPort(level, core);
             itemPort.getInventory().setStackInSlot(0, new ItemStack(Items.COAL, 8));
 
             LowCombustionPortBlockEntity energyPort = energyPort(level, core);
             tick(level, controllerPos, controller, 200);
             int coalEnergy = energyPort == null ? -1 : energyPort.getEnergyStored();
-            ok &= check(report, "烧煤发电", coalEnergy > 0);
+            ok &= check(report, "能量端口充满", coalEnergy == LowCombustionPortBlockEntity.ENERGY_CAPACITY);
             ok &= check(report, "界面能量同步", controller.getDataAccess()
-                    .get(LowCombustionControllerBlockEntity.DATA_ENERGY) > 0);
+                    .get(LowCombustionControllerBlockEntity.DATA_ENERGY)
+                    == LowCombustionPortBlockEntity.ENERGY_CAPACITY);
 
-            // 2. 敲掉一块外壳后应失效
+            // 2. 缓存满了以后继续烧燃料，但不再发电
+            int burnBefore = controller.getDataAccess().get(LowCombustionControllerBlockEntity.DATA_BURN_TIME);
+            tick(level, controllerPos, controller, 20);
+            int burnAfter = controller.getDataAccess().get(LowCombustionControllerBlockEntity.DATA_BURN_TIME);
+            ok &= check(report, "满电继续烧燃料", burnAfter < burnBefore);
+            ok &= check(report, "满电不再发电", energyPort != null
+                    && energyPort.getEnergyStored() == LowCombustionPortBlockEntity.ENERGY_CAPACITY);
+
+            // 3. 熔岩桶当燃料时应该返还空桶
+            for (int slot = 0; slot < itemPort.getInventory().getSlots(); slot++) {
+                itemPort.getInventory().setStackInSlot(slot, ItemStack.EMPTY);
+            }
+            tick(level, controllerPos, controller, 1700);
+            itemPort.getInventory().setStackInSlot(0, new ItemStack(Items.LAVA_BUCKET));
+            tick(level, controllerPos, controller, 5);
+            boolean hasEmptyBucket = false;
+            boolean hasLavaBucket = false;
+            for (int slot = 0; slot < itemPort.getInventory().getSlots(); slot++) {
+                ItemStack stack = itemPort.getInventory().getStackInSlot(slot);
+                if (stack.is(Items.BUCKET)) {
+                    hasEmptyBucket = true;
+                }
+                if (stack.is(Items.LAVA_BUCKET)) {
+                    hasLavaBucket = true;
+                }
+            }
+            ok &= check(report, "熔岩桶返还空桶", hasEmptyBucket && !hasLavaBucket);
+
+            // 4. 敲掉一块外壳后应失效
             BlockPos casingPos = core.offset(1, 0, 1);
             level.removeBlock(casingPos, false);
             controller.forceRevalidate();
             ok &= check(report, "敲掉外壳后失效", !controller.isFormed());
 
-            // 3. 放回外壳应重新成形
+            // 5. 放回外壳应重新成形
             level.setBlock(casingPos, MMBlocks.LOW_COMBUSTION_CASING.get().defaultBlockState(), 3);
             controller.forceRevalidate();
             ok &= check(report, "放回外壳后恢复", controller.isFormed());
 
-            // 4. 第二个能量端口应被拒绝
+            // 6. 第二个能量端口应被拒绝
             level.setBlock(casingPos, MMBlocks.LOW_COMBUSTION_ENERGY_PORT.get().defaultBlockState(), 3);
             controller.forceRevalidate();
             ok &= check(report, "重复能量端口被拒绝", !controller.isFormed());
 
-            // 5. 只用流体燃料：重建一台不带物品口、带流体口的发电机
+            // 7. 只用流体燃料：重建一台不带物品口、带流体口的发电机
             clearStructure(level, core);
             buildStructure(level, core, facing, false, true);
             controller = controller(level, controllerPos);
@@ -133,6 +162,13 @@ public final class MMCommands {
             ok &= check(report, "结构校验（流体版）", controller.isFormed());
 
             LowCombustionPortBlockEntity fluidPort = fluidPort(level, core);
+
+            // 流体口：放一桶岩浆应该倒进罐子并返还空桶
+            fluidPort.getInventory().setStackInSlot(0, new ItemStack(Items.LAVA_BUCKET));
+            LowCombustionPortBlockEntity.fluidTick(level, fluidPort.getBlockPos(), fluidPort.getBlockState(), fluidPort);
+            ok &= check(report, "流体口倒桶", fluidPort.getFluidTank().getFluidAmount() > 0);
+            ok &= check(report, "流体口返还空桶", fluidPort.getInventory().getStackInSlot(0).is(Items.BUCKET));
+
             fluidPort.getFluidTank().fill(new FluidStack(Fluids.LAVA, 1000), IFluidHandler.FluidAction.EXECUTE);
             tick(level, controllerPos, controller, 200);
             LowCombustionPortBlockEntity rebuiltEnergyPort = energyPort(level, core);

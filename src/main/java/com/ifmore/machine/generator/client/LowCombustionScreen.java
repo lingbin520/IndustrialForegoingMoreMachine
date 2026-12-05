@@ -49,13 +49,9 @@ public class LowCombustionScreen extends IfMachineScreen<LowCombustionMenu> {
                         .getString(),
                 x + TEXT_X, y + TEXT_Y, IfPanel.TEXT, false);
         graphics.drawString(this.font,
-                Component.translatable("gui.ifmoremachine.low_combustion.output", this.menu.getOutput())
-                        .getString(),
-                x + TEXT_X, y + TEXT_Y + LINE, IfPanel.TEXT, false);
-        graphics.drawString(this.font,
                 Component.translatable("gui.ifmoremachine.low_combustion.energy",
                         this.menu.getEnergyStored(), this.menu.getEnergyCapacity()).getString(),
-                x + TEXT_X, y + TEXT_Y + LINE * 2, IfPanel.TEXT, false);
+                x + TEXT_X, y + TEXT_Y + LINE, IfPanel.TEXT, false);
 
         Component status;
         int statusColor;
@@ -69,14 +65,14 @@ public class LowCombustionScreen extends IfMachineScreen<LowCombustionMenu> {
             status = Component.translatable("gui.ifmoremachine.low_combustion.status_idle");
             statusColor = IfPanel.TEXT_DIM;
         }
-        graphics.drawString(this.font, status.getString(), x + TEXT_X, y + TEXT_Y + LINE * 3, statusColor, false);
+        graphics.drawString(this.font, status.getString(), x + TEXT_X, y + TEXT_Y + LINE * 2, statusColor, false);
 
         if (this.menu.isBurning()) {
             float seconds = this.menu.getBurnTime() / 20.0F;
             graphics.drawString(this.font,
                     Component.translatable("gui.ifmoremachine.low_combustion.remaining",
                             String.format("%.1f", seconds)).getString(),
-                    x + TEXT_X, y + TEXT_Y + LINE * 4, IfPanel.TEXT_DIM, false);
+                    x + TEXT_X, y + TEXT_Y + LINE * 3, IfPanel.TEXT_DIM, false);
         }
 
         // 分隔线

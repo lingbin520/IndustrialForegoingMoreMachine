@@ -23,6 +23,7 @@ import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -185,9 +186,75 @@ public class LowCombustionPortBlockEntity extends BlockEntity implements Contain
         }
 
         if (remaining != budget) {
-            // 没送出去的电放回缓存
+            // 送出去了一部分，剩余的电先放回缓存
             blockEntity.energyStorage.addInternal(remaining);
             blockEntity.setChanged();
+        } else if (remaining > 0) {
+            // 一个都没送出去：电必须原样放回，否则缓存永远填不满
+            blockEntity.energyStorage.addInternal(remaining);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 流体口：每 tick 检查容器槽，把桶里的流体倒进罐子 / 用罐子装满桶
+    // ------------------------------------------------------------------
+
+    private ItemStack lastFluidContainer = ItemStack.EMPTY;
+
+    public static void fluidTick(Level level, BlockPos pos, BlockState state, LowCombustionPortBlockEntity blockEntity) {
+        if (level.isClientSide || blockEntity.getPortType() != LowCombustionPortType.FLUID) {
+            return;
+        }
+        blockEntity.processFluidContainer();
+    }
+
+    private void processFluidContainer() {
+        ItemStack stack = inventory.getStackInSlot(0);
+        if (stack == lastFluidContainer) {
+            return;
+        }
+        lastFluidContainer = stack;
+        if (stack.isEmpty() || stack.getCount() != 1) {
+            return;
+        }
+
+        IFluidHandlerItem handler = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        if (handler == null) {
+            return;
+        }
+
+        boolean changed = false;
+        FluidStack containerFluid = handler.getFluidInTank(0);
+
+        if (!containerFluid.isEmpty()) {
+            // 容器 -> 罐子
+            int space = fluidTank.getCapacity() - fluidTank.getFluidAmount();
+            if (space > 0) {
+                FluidStack drained = handler.drain(Math.min(space, containerFluid.getAmount()),
+                        IFluidHandler.FluidAction.SIMULATE);
+                if (!drained.isEmpty()) {
+                    int filled = fluidTank.fill(drained, IFluidHandler.FluidAction.EXECUTE);
+                    if (filled > 0) {
+                        handler.drain(filled, IFluidHandler.FluidAction.EXECUTE);
+                        changed = true;
+                    }
+                }
+            }
+        } else if (!fluidTank.getFluid().isEmpty()) {
+            // 罐子 -> 空容器
+            FluidStack available = fluidTank.getFluid();
+            int filled = handler.fill(available.copy(), IFluidHandler.FluidAction.SIMULATE);
+            if (filled > 0) {
+                handler.fill(available.copyWithAmount(filled), IFluidHandler.FluidAction.EXECUTE);
+                fluidTank.drain(filled, IFluidHandler.FluidAction.EXECUTE);
+                changed = true;
+            }
+        }
+
+        if (changed) {
+            ItemStack container = handler.getContainer();
+            inventory.setStackInSlot(0, container.isEmpty() ? ItemStack.EMPTY : container);
+            lastFluidContainer = inventory.getStackInSlot(0);
         }
     }
 

@@ -44,10 +44,6 @@ public class LowCombustionFluidPortScreen extends IfMachineScreen<LowCombustionF
         graphics.drawString(this.font,
                 Component.translatable("gui.ifmoremachine.low_combustion.tank_amount", amount, capacity).getString(),
                 x + 80, y + 31, IfPanel.TEXT, false);
-
-        graphics.drawString(this.font,
-                Component.translatable("gui.ifmoremachine.low_combustion.fluid_port_hint").getString(),
-                x + 8, y + 56, IfPanel.TEXT_DIM, false);
     }
 
     @Override

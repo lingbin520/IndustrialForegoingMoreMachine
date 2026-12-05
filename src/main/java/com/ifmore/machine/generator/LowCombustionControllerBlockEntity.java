@@ -155,12 +155,15 @@ public class LowCombustionControllerBlockEntity extends BlockEntity implements M
             tryConsumeFuel(level);
         }
 
-        if (burnTime > 0 && energyPort.canAcceptEnergy(GENERATION_PER_TICK)) {
-            energyPort.addEnergy(GENERATION_PER_TICK);
+        if (burnTime > 0) {
+            // 缓存满了也继续烧燃料，只是不再往里发电
+            if (energyPort.canAcceptEnergy(GENERATION_PER_TICK)) {
+                energyPort.addEnergy(GENERATION_PER_TICK);
+                dataEnergy = energyPort.getEnergyStored();
+            }
             burnTime--;
             dataBurn = burnTime;
             dataBurnTotal = burnTotal;
-            dataEnergy = energyPort.getEnergyStored();
             setChanged();
         }
     }
@@ -199,6 +202,12 @@ public class LowCombustionControllerBlockEntity extends BlockEntity implements M
                 }
                 inventory.extractItem(slot, 1, false);
                 startBurning(ticks);
+
+                // 熔岩桶这类有“合成返还物”的燃料，要把空桶还回去
+                ItemStack remainder = stack.getCraftingRemainingItem();
+                if (!remainder.isEmpty()) {
+                    insertOrDrop(level, itemPort.getBlockPos(), inventory, remainder);
+                }
                 return;
             }
         }
@@ -221,6 +230,17 @@ public class LowCombustionControllerBlockEntity extends BlockEntity implements M
         dataBurn = ticks;
         dataBurnTotal = ticks;
         setChanged();
+    }
+
+    /** 优先塞回输入口，塞不下就掉在方块位置。 */
+    private static void insertOrDrop(Level level, BlockPos pos, ItemStackHandler inventory, ItemStack stack) {
+        ItemStack remaining = stack;
+        for (int slot = 0; slot < inventory.getSlots() && !remaining.isEmpty(); slot++) {
+            remaining = inventory.insertItem(slot, remaining, false);
+        }
+        if (!remaining.isEmpty()) {
+            net.minecraft.world.level.block.Block.popResource(level, pos, remaining);
+        }
     }
 
     @Nullable
