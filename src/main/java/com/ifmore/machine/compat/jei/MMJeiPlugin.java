@@ -62,10 +62,9 @@ public class MMJeiPlugin implements IModPlugin {
                 MMBlocks.LOW_COMBUSTION_ITEM_PORT.get(),
                 MMBlocks.LOW_COMBUSTION_FLUID_PORT.get());
 
+        // 燃料数据只挂在发电机控制器上：物品口 / 流体口是多方块通用方块，不算这台机器专属
         registration.addRecipeCatalysts(FuelCategory.TYPE,
-                MMBlocks.LOW_COMBUSTION_CONTROLLER.get(),
-                MMBlocks.LOW_COMBUSTION_ITEM_PORT.get(),
-                MMBlocks.LOW_COMBUSTION_FLUID_PORT.get());
+                MMBlocks.LOW_COMBUSTION_CONTROLLER.get());
     }
 
     /** 收集所有可燃烧的物品 + 岩浆 / 生物燃料。 */
