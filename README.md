@@ -992,6 +992,12 @@ git commit -m "说明这次改了什么"
 git push
 ```
 
+> 如果 `git push` 报 `Recv failure: Connection was reset`，给 GitHub 单独配代理（只影响 github.com）：
+>
+> ```bash
+> git config --global http.https://github.com.proxy http://127.0.0.1:7890
+> ```
+
 ### CI
 
 每次 push 到 `main`，GitHub Actions 会自动跑 `.github/workflows/build.yml`（`./gradlew build`），结果看仓库的 **Actions** 页或首页的 Build 徽章。
