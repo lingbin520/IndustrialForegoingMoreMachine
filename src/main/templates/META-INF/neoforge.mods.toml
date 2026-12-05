@@ -4,7 +4,7 @@
 modLoader = "javafml"
 loaderVersion = "${loader_version_range}"
 license = "${mod_license}"
-issueTrackerURL = "https://github.com/yourname/IndustrialForegoingMoreMachine/issues"
+issueTrackerURL = "https://github.com/lingbin520/IndustrialForegoingMoreMachine/issues"
 
 [[mods]]
 modId = "${mod_id}"
@@ -12,7 +12,7 @@ version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "${mod_authors}"
 logoFile = "icon.png"
-displayURL = "https://github.com/yourname/IndustrialForegoingMoreMachine"
+displayURL = "https://github.com/lingbin520/IndustrialForegoingMoreMachine"
 description = '''
 ${mod_description}
 '''

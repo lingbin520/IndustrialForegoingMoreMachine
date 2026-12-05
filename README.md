@@ -1,5 +1,8 @@
 # Industrial Foregoing More Machine
 
+[![Build](https://github.com/lingbin520/IndustrialForegoingMoreMachine/actions/workflows/build.yml/badge.svg)](https://github.com/lingbin520/IndustrialForegoingMoreMachine/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 > Minecraft **1.21.1** · **NeoForge 21.1.268** · 工业先锋（Industrial Foregoing）**1.21-3.6.40** 的附属模组工程
 
 这是一个已经在 IDEA 里可以直接打开、编译、运行的完整模组项目骨架。里面除了一套标准的注册表结构，还附带一台能实际工作的示例机器（**工业熔炉**），你可以照着它继续加自己的机器。
@@ -30,7 +33,7 @@
 | 显示名 | Industrial Foregoing More Machine | `gradle.properties` → `mod_name` |
 | 版本 | 0.1.0 | `gradle.properties` → `mod_version` |
 | 包名 | `com.ifmore.machine` | `gradle.properties` → `mod_group_id` + IDEA 重构 |
-| 作者 / 协议 | YourName / MIT | `gradle.properties`、`LICENSE` |
+| 作者 / 协议 | BingNan / MIT | `gradle.properties`、`LICENSE` |
 
 > 如果你更希望 modId 就是全名，把 `mod_id` 改成 `industrialforegoingmoremachine` 即可（记得同时改 `MOD_ID`、`assets/`、`data/` 下的目录名和 lang key，见第 10 节）。
 
