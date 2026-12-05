@@ -3,7 +3,6 @@ package com.ifmore.machine.generator;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -92,12 +91,9 @@ public class LowCombustionControllerBlock extends BaseEntityBlock {
         }
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof LowCombustionControllerBlockEntity controller) {
+            // 结构不成形也能打开界面，只是界面上会显示“结构不完整”、机器不工作
             controller.forceRevalidate();
-            if (controller.isFormed()) {
-                player.openMenu(controller, pos);
-            } else {
-                player.displayClientMessage(Component.translatable("message.ifmoremachine.low_combustion.incomplete"), true);
-            }
+            player.openMenu(controller, pos);
         }
         return InteractionResult.CONSUME;
     }

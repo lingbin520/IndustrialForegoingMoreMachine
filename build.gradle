@@ -61,6 +61,10 @@ neoForge {
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // 调试用：gradlew runClient -PquickPlayWorld=<存档文件夹名> 可直接进入单人世界
+            if (providers.gradleProperty('quickPlayWorld').isPresent()) {
+                programArguments.addAll('--quickPlaySingleplayer', providers.gradleProperty('quickPlayWorld').get())
+            }
         }
 
         server {
@@ -108,6 +112,8 @@ dependencies {
     // ---- 开发环境专用模组（只在本机 runClient / runServer 里加载，不会成为玩家的前置） ----
     // JEI：游戏内查配方
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    // JEI API：只在编译期使用，供 compat/jei 里的插件类引用
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     // Jade：准星指向方块/实体时显示状态信息
     localRuntime "maven.modrinth:jade:${jade_version}"
     // Jade Addons：给 Jade 补充更多模组/方块的信息显示

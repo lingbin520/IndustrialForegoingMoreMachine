@@ -5,8 +5,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.Container;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -27,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>它同时持有能量缓存、物品栏和流体罐，但只会对外暴露与自身端口类型匹配的那一种能力：
  * 能量口只能输出电、物品口只能存物品、流体口只能存流体。
  */
-public class LowCombustionPortBlockEntity extends BlockEntity implements Container {
+public class LowCombustionPortBlockEntity extends BlockEntity implements Container, MenuProvider {
 
     /** 能量输出口缓存上限。 */
     public static final int ENERGY_CAPACITY = 10_000;
@@ -58,6 +65,10 @@ public class LowCombustionPortBlockEntity extends BlockEntity implements Contain
         @Override
         protected void onContentsChanged() {
             setChanged();
+            if (level != null && !level.isClientSide) {
+                // 让客户端方块实体也拿到最新的流体，界面才能显示
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+            }
         }
     };
 
@@ -125,6 +136,25 @@ public class LowCombustionPortBlockEntity extends BlockEntity implements Contain
     }
 
     // ------------------------------------------------------------------
+    // 界面（物品口 / 流体口可以右键打开，手动放入燃料）
+    // ------------------------------------------------------------------
+
+    @Override
+    public Component getDisplayName() {
+        return Component.translatable(getBlockState().getBlock().getDescriptionId());
+    }
+
+    @Nullable
+    @Override
+    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
+        return switch (getPortType()) {
+            case ITEM -> new LowCombustionItemPortMenu(containerId, playerInventory, this);
+            case FLUID -> new LowCombustionFluidPortMenu(containerId, playerInventory, this);
+            default -> null;
+        };
+    }
+
+    // ------------------------------------------------------------------
     // 每 tick 把能量往外送
     // ------------------------------------------------------------------
 
@@ -171,6 +201,18 @@ public class LowCombustionPortBlockEntity extends BlockEntity implements Contain
         tag.put("Inventory", inventory.serializeNBT(registries));
         tag.putInt("Energy", energyStorage.getEnergyStored());
         fluidTank.writeToNBT(registries, tag);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        saveAdditional(tag, registries);
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override

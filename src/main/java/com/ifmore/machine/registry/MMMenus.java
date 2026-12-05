@@ -1,6 +1,8 @@
 package com.ifmore.machine.registry;
 
 import com.ifmore.machine.MoreMachine;
+import com.ifmore.machine.generator.LowCombustionFluidPortMenu;
+import com.ifmore.machine.generator.LowCombustionItemPortMenu;
 import com.ifmore.machine.generator.LowCombustionMenu;
 import com.ifmore.machine.machine.IndustrialFurnaceMenu;
 import net.minecraft.core.registries.Registries;
@@ -24,6 +26,14 @@ public final class MMMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<LowCombustionMenu>> LOW_COMBUSTION_CONTROLLER =
             MENUS.register("low_combustion_controller",
                     () -> IMenuTypeExtension.create(LowCombustionMenu::create));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<LowCombustionItemPortMenu>> LOW_COMBUSTION_ITEM_PORT =
+            MENUS.register("low_combustion_item_port",
+                    () -> IMenuTypeExtension.create(LowCombustionItemPortMenu::create));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<LowCombustionFluidPortMenu>> LOW_COMBUSTION_FLUID_PORT =
+            MENUS.register("low_combustion_fluid_port",
+                    () -> IMenuTypeExtension.create(LowCombustionFluidPortMenu::create));
 
     private MMMenus() {
     }

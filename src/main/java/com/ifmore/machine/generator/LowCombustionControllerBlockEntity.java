@@ -2,7 +2,6 @@ package com.ifmore.machine.generator;
 
 import com.ifmore.machine.registry.MMBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -26,7 +25,10 @@ import java.util.Objects;
  * 小型低端火力发电机控制器。
  *
  * <p>它负责：每 20 tick 校验一次多方块结构、从物品 / 流体端口取燃料、
- * 每 tick 往能量端口里发 250 FE。界面通过 {@link ContainerData} 读数据。
+ * 每 tick 往能量端口里发 250 FE。
+ *
+ * <p>界面数据全部通过 {@link ContainerData} 的 get/set 双向同步：
+ * 服务端写字段，客户端收到 set 后存进同样的字段，再由界面读取。
  */
 public class LowCombustionControllerBlockEntity extends BlockEntity implements MenuProvider {
 
@@ -52,29 +54,41 @@ public class LowCombustionControllerBlockEntity extends BlockEntity implements M
     private int burnTotal;
 
     private int validateCooldown;
-    private int cachedEnergy;
-    private int cachedCapacity = LowCombustionPortBlockEntity.ENERGY_CAPACITY;
+
+    // 以下字段同时用于服务端逻辑和客户端界面显示（通过 ContainerData 同步）
+    private int dataEnergy;
+    private int dataCapacity = LowCombustionPortBlockEntity.ENERGY_CAPACITY;
+    private int dataBurn;
+    private int dataBurnTotal;
+    private int dataFormed;
 
     private final ContainerData data = new ContainerData() {
         @Override
         public int get(int index) {
             return switch (index) {
-                case DATA_ENERGY -> cachedEnergy;
-                case DATA_ENERGY_CAPACITY -> cachedCapacity;
-                case DATA_BURN_TIME -> burnTime;
-                case DATA_BURN_TOTAL -> Math.max(1, burnTotal);
+                case DATA_ENERGY -> dataEnergy;
+                case DATA_ENERGY_CAPACITY -> dataCapacity;
+                case DATA_BURN_TIME -> dataBurn;
+                case DATA_BURN_TOTAL -> Math.max(1, dataBurnTotal);
                 case DATA_GENERATION -> GENERATION_PER_TICK;
-                case DATA_FORMED -> formed != null ? 1 : 0;
+                case DATA_FORMED -> dataFormed;
                 case DATA_OUTPUT -> LowCombustionPortBlockEntity.ENERGY_OUTPUT;
-                case DATA_BURNING -> burnTime > 0 ? 1 : 0;
+                case DATA_BURNING -> dataBurn > 0 ? 1 : 0;
                 default -> 0;
             };
         }
 
         @Override
         public void set(int index, int value) {
-            if (index == DATA_BURN_TIME) {
-                burnTime = value;
+            // 客户端收到服务端同步的数据后写入字段，界面再从 get 读出来
+            switch (index) {
+                case DATA_ENERGY -> dataEnergy = value;
+                case DATA_ENERGY_CAPACITY -> dataCapacity = Math.max(1, value);
+                case DATA_BURN_TIME -> dataBurn = value;
+                case DATA_BURN_TOTAL -> dataBurnTotal = value;
+                case DATA_FORMED -> dataFormed = value;
+                default -> {
+                }
             }
         }
 
@@ -98,7 +112,7 @@ public class LowCombustionControllerBlockEntity extends BlockEntity implements M
 
     /** 立即重新校验结构（右键、放置方块时调用）。 */
     public void forceRevalidate() {
-        if (level != null && !level.isClientSide) {
+        if (level != null) {
             revalidate();
         }
     }
@@ -108,14 +122,13 @@ public class LowCombustionControllerBlockEntity extends BlockEntity implements M
     // ------------------------------------------------------------------
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, LowCombustionControllerBlockEntity blockEntity) {
+        if (level.isClientSide) {
+            return;
+        }
         blockEntity.tick(level);
     }
 
     private void tick(Level level) {
-        if (level.isClientSide) {
-            return;
-        }
-
         if (validateCooldown-- <= 0) {
             revalidate();
             validateCooldown = VALIDATE_INTERVAL;
@@ -125,15 +138,18 @@ public class LowCombustionControllerBlockEntity extends BlockEntity implements M
         if (energyPort == null) {
             if (formed != null) {
                 formed = null;
+                dataFormed = 0;
                 setChanged();
             }
             burnTime = 0;
-            cachedEnergy = 0;
+            dataBurn = 0;
+            dataBurnTotal = 0;
+            dataEnergy = 0;
             return;
         }
 
-        cachedEnergy = energyPort.getEnergyStored();
-        cachedCapacity = energyPort.getMaxEnergyStored();
+        dataEnergy = energyPort.getEnergyStored();
+        dataCapacity = energyPort.getMaxEnergyStored();
 
         if (burnTime <= 0) {
             tryConsumeFuel(level);
@@ -142,7 +158,9 @@ public class LowCombustionControllerBlockEntity extends BlockEntity implements M
         if (burnTime > 0 && energyPort.canAcceptEnergy(GENERATION_PER_TICK)) {
             energyPort.addEnergy(GENERATION_PER_TICK);
             burnTime--;
-            cachedEnergy = energyPort.getEnergyStored();
+            dataBurn = burnTime;
+            dataBurnTotal = burnTotal;
+            dataEnergy = energyPort.getEnergyStored();
             setChanged();
         }
     }
@@ -152,16 +170,13 @@ public class LowCombustionControllerBlockEntity extends BlockEntity implements M
         if (level == null) {
             return;
         }
-        BlockState state = getBlockState();
-        if (!(state.getBlock() instanceof LowCombustionControllerBlock)) {
-            return;
-        }
-        Direction facing = state.getValue(LowCombustionControllerBlock.FACING);
-        LowCombustionStructure.Formed result = LowCombustionStructure.validate(level, getBlockPos(), facing);
+        LowCombustionStructure.Formed result = LowCombustionStructure.validate(level, getBlockPos());
         if (!Objects.equals(result, formed)) {
             formed = result;
+            dataFormed = result == null ? 0 : 1;
             if (result == null) {
                 burnTime = 0;
+                dataBurn = 0;
             }
             setChanged();
         }
@@ -203,6 +218,8 @@ public class LowCombustionControllerBlockEntity extends BlockEntity implements M
     private void startBurning(int ticks) {
         burnTime = ticks;
         burnTotal = ticks;
+        dataBurn = ticks;
+        dataBurnTotal = ticks;
         setChanged();
     }
 
@@ -246,5 +263,7 @@ public class LowCombustionControllerBlockEntity extends BlockEntity implements M
         super.loadAdditional(tag, registries);
         burnTime = tag.getInt("BurnTime");
         burnTotal = tag.getInt("BurnTotal");
+        dataBurn = burnTime;
+        dataBurnTotal = burnTotal;
     }
 }

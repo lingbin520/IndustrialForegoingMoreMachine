@@ -17,5 +17,15 @@
   "gui.ifmoremachine.low_combustion.status_unformed": "结构不完整",
   "gui.ifmoremachine.low_combustion.status_burning": "燃烧中",
   "gui.ifmoremachine.low_combustion.status_idle": "待机",
-  "gui.ifmoremachine.low_combustion.remaining": "剩余：%s 秒"
+  "gui.ifmoremachine.low_combustion.remaining": "剩余：%s 秒",
+  "gui.ifmoremachine.low_combustion.burn_tooltip": "剩余燃烧：%s 秒",
+  "gui.ifmoremachine.low_combustion.item_port_hint": "4 格，每格 64 个物品",
+  "gui.ifmoremachine.low_combustion.fluid_port_hint": "放入装满流体的桶，或放空桶来接流体",
+  "gui.ifmoremachine.low_combustion.tank_empty": "空",
+  "gui.ifmoremachine.low_combustion.tank_amount": "%s / %s mB",
+  "gui.ifmoremachine.jei.title": "小型低端火力发电机",
+  "gui.ifmoremachine.jei.layer": "第 %s 层",
+  "gui.ifmoremachine.jei.replace_hint": "任意外壳都可以换成端口",
+  "gui.ifmoremachine.jei.required": "需要的方块",
+  "gui.ifmoremachine.jei.requirement": "%s：最少 %s 个，最多 %s 个"
 }

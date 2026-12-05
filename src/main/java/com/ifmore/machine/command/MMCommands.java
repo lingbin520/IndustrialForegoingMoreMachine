@@ -8,16 +8,19 @@ import com.ifmore.machine.registry.MMBlocks;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -36,7 +39,39 @@ public final class MMCommands {
         dispatcher.register(Commands.literal("ifmoremachine")
                 .then(Commands.literal("selftest")
                         .requires(source -> source.hasPermission(2))
-                        .executes(context -> selfTest(context.getSource()))));
+                        .executes(context -> selfTest(context.getSource())))
+                .then(Commands.literal("build")
+                        .requires(source -> source.hasPermission(2))
+                        .executes(context -> build(context.getSource()))));
+    }
+
+    /**
+     * {@code /ifmoremachine build}：在玩家面前搭一台完整的发电机，并让玩家看向控制器。
+     * 方便进游戏后直接右键测试界面。
+     */
+    private static int build(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        ServerPlayer player;
+        try {
+            player = source.getPlayerOrException();
+        } catch (Exception exception) {
+            return fail(source, "这个命令只能由玩家执行");
+        }
+
+        Direction lookDirection = player.getDirection();
+        BlockPos core = player.blockPosition().relative(lookDirection, 2);
+        Direction controllerFacing = lookDirection.getOpposite();
+        buildStructure(level, core, controllerFacing, true, true);
+
+        BlockPos controllerPos = core.relative(controllerFacing);
+        if (level.getBlockEntity(controllerPos) instanceof LowCombustionControllerBlockEntity controller) {
+            controller.forceRevalidate();
+        }
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(controllerPos));
+
+        source.sendSuccess(() -> Component.literal("已搭建小型低端火力发电机，控制器在 " + controllerPos.toShortString()),
+                false);
+        return 1;
     }
 
     private static int selfTest(CommandSourceStack source) {
@@ -57,6 +92,8 @@ public final class MMCommands {
             }
             controller.forceRevalidate();
             ok &= check(report, "结构校验（完整）", controller.isFormed());
+            ok &= check(report, "界面成形标记", controller.getDataAccess()
+                    .get(LowCombustionControllerBlockEntity.DATA_FORMED) == 1);
 
             // 1. 烧煤
             LowCombustionPortBlockEntity itemPort = itemPort(level, core);
@@ -66,6 +103,8 @@ public final class MMCommands {
             tick(level, controllerPos, controller, 200);
             int coalEnergy = energyPort == null ? -1 : energyPort.getEnergyStored();
             ok &= check(report, "烧煤发电", coalEnergy > 0);
+            ok &= check(report, "界面能量同步", controller.getDataAccess()
+                    .get(LowCombustionControllerBlockEntity.DATA_ENERGY) > 0);
 
             // 2. 敲掉一块外壳后应失效
             BlockPos casingPos = core.offset(1, 0, 1);

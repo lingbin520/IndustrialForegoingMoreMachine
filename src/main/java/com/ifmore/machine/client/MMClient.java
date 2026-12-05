@@ -22,5 +22,9 @@ public final class MMClient {
     private static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(MMMenus.INDUSTRIAL_FURNACE.get(), com.ifmore.machine.client.IndustrialFurnaceScreen::new);
         event.register(MMMenus.LOW_COMBUSTION_CONTROLLER.get(), LowCombustionScreen::new);
+        event.register(MMMenus.LOW_COMBUSTION_ITEM_PORT.get(),
+                com.ifmore.machine.generator.client.LowCombustionItemPortScreen::new);
+        event.register(MMMenus.LOW_COMBUSTION_FLUID_PORT.get(),
+                com.ifmore.machine.generator.client.LowCombustionFluidPortScreen::new);
     }
 }

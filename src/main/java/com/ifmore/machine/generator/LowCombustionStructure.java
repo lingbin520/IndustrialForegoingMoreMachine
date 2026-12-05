@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
  * 小型低端火力发电机的多方块结构校验。
  *
  * <pre>
- * 3x3x3，控制器所在层为中间层：
+ * 3x3x3，控制器在中间层某一面的正中间，核心在中间层正中心：
  *
  *   第 3 层（上）  外壳 外壳 外壳
  *                 外壳 外壳 外壳
@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
  *
  *   第 2 层（中）  外壳 外壳 外壳
  *                 外壳 核心 外壳
- *                 外壳 外壳 控制器   ← 正面，朝向玩家
+ *                 外壳 外壳 控制器   ← 控制器所在的那一面
  *
  *   第 1 层（下）  外壳 外壳 外壳
  *                 外壳 外壳 外壳
@@ -37,10 +37,10 @@ public final class LowCombustionStructure {
     /**
      * 校验通过后的结构信息。
      *
-     * @param core      核心位置
+     * @param core       核心位置
      * @param energyPort 能量输出口位置（必然存在）
-     * @param itemPort  物品输入口位置（可能不存在）
-     * @param fluidPort 流体输入口位置（可能不存在）
+     * @param itemPort   物品输入口位置（可能不存在）
+     * @param fluidPort  流体输入口位置（可能不存在）
      */
     public record Formed(BlockPos core,
                          BlockPos energyPort,
@@ -49,15 +49,27 @@ public final class LowCombustionStructure {
     }
 
     /**
-     * 以控制器位置为基准校验整个结构。
+     * 以控制器为基准校验结构，自动尝试四个水平方向。
      *
-     * @param controllerPos 控制器方块位置
-     * @param facing        控制器 FACING（正面朝向，也就是玩家放置时面对的方向）
-     * @return 结构信息；不完整或端口数量不对时返回 {@code null}
+     * <p>这样无论玩家把控制器放在结构的哪一面、方块朝向如何，只要结构本身对得上就能成形。
      */
     @Nullable
-    public static Formed validate(Level level, BlockPos controllerPos, Direction facing) {
-        BlockPos core = controllerPos.relative(facing.getOpposite());
+    public static Formed validate(Level level, BlockPos controllerPos) {
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            Formed formed = validate(level, controllerPos, direction);
+            if (formed != null) {
+                return formed;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 校验结构，{@code coreDirection} 是从控制器指向核心的方向。
+     */
+    @Nullable
+    public static Formed validate(Level level, BlockPos controllerPos, Direction coreDirection) {
+        BlockPos core = controllerPos.relative(coreDirection);
 
         BlockPos energyPort = null;
         BlockPos itemPort = null;
@@ -78,7 +90,7 @@ public final class LowCombustionStructure {
                         continue;
                     }
 
-                    // 控制器（中间层正面）
+                    // 控制器（中间层某一面的正中）
                     if (pos.equals(controllerPos)) {
                         if (!(block instanceof LowCombustionControllerBlock)) {
                             return null;
@@ -119,7 +131,6 @@ public final class LowCombustionStructure {
             }
         }
 
-        // 没有能量输出口 = 不能运行
         if (energyPort == null) {
             return null;
         }

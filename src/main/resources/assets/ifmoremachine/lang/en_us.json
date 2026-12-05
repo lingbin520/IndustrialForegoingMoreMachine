@@ -17,5 +17,15 @@
   "gui.ifmoremachine.low_combustion.status_unformed": "Structure incomplete",
   "gui.ifmoremachine.low_combustion.status_burning": "Burning",
   "gui.ifmoremachine.low_combustion.status_idle": "Idle",
-  "gui.ifmoremachine.low_combustion.remaining": "Remaining: %s s"
+  "gui.ifmoremachine.low_combustion.remaining": "Remaining: %s s",
+  "gui.ifmoremachine.low_combustion.burn_tooltip": "Burning: %s s left",
+  "gui.ifmoremachine.low_combustion.item_port_hint": "4 slots x 64 items",
+  "gui.ifmoremachine.low_combustion.fluid_port_hint": "Insert a filled bucket, or an empty bucket to fill it",
+  "gui.ifmoremachine.low_combustion.tank_empty": "Empty",
+  "gui.ifmoremachine.low_combustion.tank_amount": "%s / %s mB",
+  "gui.ifmoremachine.jei.title": "Low-Tier Combustion Generator",
+  "gui.ifmoremachine.jei.layer": "Layer %s",
+  "gui.ifmoremachine.jei.replace_hint": "Any casing can be replaced by a port",
+  "gui.ifmoremachine.jei.required": "Required blocks",
+  "gui.ifmoremachine.jei.requirement": "%s: %s to %s"
 }
