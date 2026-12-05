@@ -18,6 +18,9 @@
 | Industrial Foregoing | 1.21-3.6.40 | 硬依赖 |
 | Titanium | 1.21-4.0.57 | IF 的库模组，硬依赖 |
 | Parchment 映射 | 2024.11.17 | 让 IDEA 里的参数名可读 |
+| JEI（仅开发环境） | 19.76.1.484 | 游戏内查配方 |
+| Jade（仅开发环境） | 15.10.6+neoforge | 准星指向方块时显示信息 |
+| Jade Addons（仅开发环境） | 6.1.2+neoforge | 给 Jade 补充更多信息 |
 
 模组自身信息：
 
@@ -29,7 +32,7 @@
 | 包名 | `com.ifmore.machine` | `gradle.properties` → `mod_group_id` + IDEA 重构 |
 | 作者 / 协议 | YourName / MIT | `gradle.properties`、`LICENSE` |
 
-> 如果你更希望 modId 就是全名，把 `mod_id` 改成 `industrialforegoingmoremachine` 即可（记得同时改 `MOD_ID`、`assets/`、`data/` 下的目录名和 lang key，见第 9 节）。
+> 如果你更希望 modId 就是全名，把 `mod_id` 改成 `industrialforegoingmoremachine` 即可（记得同时改 `MOD_ID`、`assets/`、`data/` 下的目录名和 lang key，见第 10 节）。
 
 ---
 
@@ -148,7 +151,32 @@ IndustrialForegoingMoreMachine/
 
 ---
 
-## 7. 和工业先锋的联动
+## 7. 开发环境里的 JEI / Jade / Jade Addons
+
+`runClient` 里已经自带这三个模组，方便查配方和看方块状态。**它们不会成为玩家安装本模组时的前置**：用的是 `localRuntime`，只影响开发运行，不写进 jar 的依赖，也不出现在发布的 POM 里。
+
+| 模组 | 作用 | 版本 |
+| --- | --- | --- |
+| JEI | 右侧物品列表，`R` 查用途、`U` 查来源 | 19.76.1.484 |
+| Jade | 准星指向方块/实体时显示信息 | 15.10.6+neoforge |
+| Jade Addons | 给 Jade 增加更多方块/模组的信息 | 6.1.2+neoforge |
+
+配置在 `build.gradle` 的 `dependencies` 里：
+
+```groovy
+localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+localRuntime "maven.modrinth:jade:${jade_version}"
+localRuntime "maven.modrinth:jade-addons-forge:${jade_addons_version}"
+```
+
+版本号在 `gradle.properties` 里，想升级直接改数字。
+
+- 目前我们的「工业熔炉」在 Jade 里只显示方块名，**看不到内部能量/进度**——这需要给机器写一个 Jade provider（`@WailaPlugin` + `IBlockComponentProvider`），需要的话可以加。
+- 想再加别的调试模组（EMI、TOP 等），照抄一行 `localRuntime` 即可；坐标用 CurseMaven（`curse.maven:项目名-项目ID:文件ID`）或 Modrinth Maven（`maven.modrinth:slug:版本`）。
+
+---
+
+## 8. 和工业先锋的联动
 
 工业先锋的机器不是直接基于 NeoForge，而是基于它自己的库 **Titanium**：
 
@@ -187,7 +215,7 @@ localRuntime "curse.maven:jade-324717:5444008"
 
 ---
 
-## 8. 关于代理（很重要）
+## 9. 关于代理（很重要）
 
 `maven.neoforged.net` 在国内经常被 DNS 污染，直连会超时，所以这台机器上把代理写在了**用户级** Gradle 配置里：
 
@@ -210,7 +238,7 @@ systemProp.https.proxyPort=7890
 
 ---
 
-## 9. 改名 / 换包名
+## 10. 改名 / 换包名
 
 想把 `ifmoremachine` 换成别的 ID，按顺序改：
 
@@ -225,7 +253,7 @@ systemProp.https.proxyPort=7890
 
 ---
 
-## 10. 发布到 CurseForge / Modrinth
+## 11. 发布到 CurseForge / Modrinth
 
 1. `gradlew build`，拿到 `build/libs/ifmoremachine-0.1.0.jar`（不要传 `-sources` / `-dev` 结尾的 jar）；
 2. 上传时把依赖写清楚：
@@ -236,7 +264,7 @@ systemProp.https.proxyPort=7890
 
 ---
 
-## 11. 常见问题
+## 12. 常见问题
 
 **Q：Gradle 同步卡在 `createMinecraftArtifacts` / 下载超时？**
 A：九成是代理没开或端口不对，检查 `gradle.properties` 第 8 节；也可以在 IDEA 里 `File → Invalidate Caches` 后重试。
@@ -255,7 +283,7 @@ A：在 `IndustrialFurnaceBlockEntity#tick` 里打断点，用 `runClient` 启�
 
 ---
 
-## 12. 这个工程已经验证过的事
+## 13. 这个工程已经验证过的事
 
 在交付前，这套工程实际跑过下面这些检查（不是“理论上能跑”）：
 
@@ -265,14 +293,15 @@ A：在 `IndustrialFurnaceBlockEntity#tick` 里打断点，用 `runClient` 启�
 | 依赖解析：`com.buuz135:industrialforegoing:1.21-3.6.40` + `com.hrznstudio:titanium:1.21-4.0.57` | ✅ 从 `maven.blamejared.com` 正常下载并进入类路径 |
 | `gradlew runData`（数据生成） | ✅ 模组列表里同时出现 Industrial Foregoing、Titanium 与本模组，配置文件正常生成 |
 | `gradlew runServer`（专用服务器） | ✅ `Done (3.9s)!`，模组初始化无异常、无 mixin 冲突 |
+| `gradlew runClient`（客户端） | ✅ 实际打开游戏并进入世界；JEI 加载 1895 个物品、Jade 收到服务器配置，客户端无崩溃 |
 | 配方 / 战利品表 / 方块标签解析 | ✅ 带本模组时服务器加载 **1470** 条配方，去掉本模组配方后是 **1469** 条，说明配方确实被正确加载 |
 | `neoforge.mods.toml` 占位符替换、UTF-8、`icon.png`、`pack.mcmeta` | ✅ 均正确打进 jar |
 
-> `runClient` 需要显卡/桌面环境，没有在这台机器上跑过；但客户端代码（界面注册、渲染）已经通过编译，服务端逻辑也已验证。
+> 客户端界面（机器 GUI）只验证了能正常注册和进入世界，**还没有用鼠标实际打开过工业熔炉的界面**——你进游戏放一台机器右键试试，有问题把日志发我。
 
 ---
 
-## 13. 建议的下一步
+## 14. 建议的下一步
 
 1. 把 `mod_authors`、`mod_description`、`mod_group_id` 换成你自己的信息；
 2. 删掉示例机器或把它改造成你真正想要的第一台机器；

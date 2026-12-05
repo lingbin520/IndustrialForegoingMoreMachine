@@ -16,13 +16,16 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
-    // Industrial Foregoing 与 Titanium 的官方 Maven 仓库
+    // Industrial Foregoing / Titanium / JEI 的官方 Maven 仓库
     maven {
         name = 'BlameJared'
         url = 'https://maven.blamejared.com'
         content {
             includeGroup 'com.buuz135'
             includeGroup 'com.hrznstudio'
+            includeGroup 'mezz.jei'
+            // JEI 19.x 拆出来的配置库
+            includeGroup 'net.mezzdev.config'
         }
     }
     // CurseMaven：如果你想依赖 CurseForge 上的其它模组，用 curse.maven:<project>-<id>:<fileId>
@@ -102,8 +105,13 @@ dependencies {
         transitive = false
     }
 
-    // 示例：开发环境里额外加载 Jade 方便调试
-    // localRuntime "curse.maven:jade-324717:5444008"
+    // ---- 开发环境专用模组（只在本机 runClient / runServer 里加载，不会成为玩家的前置） ----
+    // JEI：游戏内查配方
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    // Jade：准星指向方块/实体时显示状态信息
+    localRuntime "maven.modrinth:jade:${jade_version}"
+    // Jade Addons：给 Jade 补充更多模组/方块的信息显示
+    localRuntime "maven.modrinth:jade-addons-forge:${jade_addons_version}"
 }
 
 // 把 gradle.properties 里的属性写进 neoforge.mods.toml 模板
