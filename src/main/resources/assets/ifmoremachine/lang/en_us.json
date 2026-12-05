@@ -29,6 +29,6 @@
   "gui.ifmoremachine.jei.required": "Required blocks",
   "gui.ifmoremachine.jei.requirement": "%s: %s to %s",
   "tooltip.ifmoremachine.port.energy": "Buffer: 10,000 FE - Output: 256 FE/t",
-  "tooltip.ifmoremachine.port.item": "Buffer: 4 slots x 64 items - insert fuel here",
-  "tooltip.ifmoremachine.port.fluid": "Buffer: 4 B (4,000 mB) - insert filled buckets here"
+  "tooltip.ifmoremachine.port.item": "Buffer: 4 slots",
+  "tooltip.ifmoremachine.port.fluid": "Buffer: 4 B (4,000 mB)"
 }

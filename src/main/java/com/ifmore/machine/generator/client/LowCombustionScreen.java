@@ -16,13 +16,13 @@ public class LowCombustionScreen extends IfMachineScreen<LowCombustionMenu> {
 
     private static final int ENERGY_X = 18;
     private static final int ENERGY_Y = 20;
-    private static final int ENERGY_WIDTH = 14;
-    private static final int ENERGY_HEIGHT = 48;
+    private static final int ENERGY_WIDTH = 16;
+    private static final int ENERGY_HEIGHT = 50;
 
-    private static final int PROGRESS_X = 36;
+    private static final int PROGRESS_X = 38;
     private static final int PROGRESS_Y = 20;
-    private static final int PROGRESS_WIDTH = 8;
-    private static final int PROGRESS_HEIGHT = 48;
+    private static final int PROGRESS_WIDTH = 10;
+    private static final int PROGRESS_HEIGHT = 50;
 
     private static final int TEXT_X = 56;
     private static final int TEXT_Y = 20;
@@ -39,9 +39,9 @@ public class LowCombustionScreen extends IfMachineScreen<LowCombustionMenu> {
         // 左侧两条：能量 + 燃烧进度
         float energyRatio = (float) this.menu.getEnergyStored() / (float) this.menu.getEnergyCapacity();
         IfPanel.drawVerticalBar(graphics, x + ENERGY_X, y + ENERGY_Y, ENERGY_WIDTH, ENERGY_HEIGHT,
-                energyRatio, IfPanel.ENERGY, IfPanel.ENERGY_DARK);
+                energyRatio, IfPanel.ENERGY, IfPanel.ENERGY_EMPTY);
         IfPanel.drawVerticalBar(graphics, x + PROGRESS_X, y + PROGRESS_Y, PROGRESS_WIDTH, PROGRESS_HEIGHT,
-                this.menu.getBurnProgress(), IfPanel.PROGRESS, IfPanel.PROGRESS_DARK);
+                this.menu.getBurnProgress(), IfPanel.PROGRESS, IfPanel.PROGRESS_EMPTY);
 
         // 右侧数据
         graphics.drawString(this.font,

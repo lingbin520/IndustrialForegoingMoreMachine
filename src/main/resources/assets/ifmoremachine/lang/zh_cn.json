@@ -29,6 +29,6 @@
   "gui.ifmoremachine.jei.required": "需要的方块",
   "gui.ifmoremachine.jei.requirement": "%s：最少 %s 个，最多 %s 个",
   "tooltip.ifmoremachine.port.energy": "缓存 10,000 FE · 每 tick 输出 256 FE",
-  "tooltip.ifmoremachine.port.item": "缓存 4 格 × 64 个物品 · 在这里放入燃料",
-  "tooltip.ifmoremachine.port.fluid": "缓存 4 B（4,000 mB） · 在这里放入装有流体的桶"
+  "tooltip.ifmoremachine.port.item": "缓存 4 格",
+  "tooltip.ifmoremachine.port.fluid": "缓存 4 B（4,000 mB）"
 }

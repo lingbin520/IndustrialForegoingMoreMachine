@@ -27,13 +27,13 @@ public final class IfPanel {
     public static final int TEXT = 0xFF3F3F3F;
     public static final int TEXT_DIM = 0xFF5C5C5C;
 
-    /** 能量条填充色（工业先锋用红色表示能量）。 */
-    public static final int ENERGY = 0xFFC43C3C;
-    public static final int ENERGY_DARK = 0xFF7E2626;
+    /** 能量条：亮红填充 + 暗红空槽。 */
+    public static final int ENERGY = 0xFFDE0000;
+    public static final int ENERGY_EMPTY = 0xFF370C0C;
 
-    /** 进度条填充色（青绿色）。 */
-    public static final int PROGRESS = 0xFF2BB3A3;
-    public static final int PROGRESS_DARK = 0xFF1B756B;
+    /** 进度条：青色填充 + 暗青空槽。 */
+    public static final int PROGRESS = 0xFF159696;
+    public static final int PROGRESS_EMPTY = 0xFF0E6666;
 
     public static void drawPanel(GuiGraphics graphics, int x, int y, int width, int height) {
         graphics.fill(x, y, x + width, y + height, BG);
@@ -56,19 +56,68 @@ public final class IfPanel {
         graphics.blitSprite(SLOT_SPRITE, x, y, 18, 18);
     }
 
-    /** 竖向进度条（从下往上填充）。 */
+    /**
+     * 竖向的“工业先锋式”液柱条：灰色斜面外框 + 内凹深色底 + 圆柱高光 + 1px 横向条纹。
+     *
+     * @param fillColor  充满时的亮色
+     * @param emptyColor 空的部分的暗色（一般同色系的深色）
+     */
     public static void drawVerticalBar(GuiGraphics graphics, int x, int y, int width, int height,
-                                       float ratio, int color, int colorDark) {
+                                       float ratio, int fillColor, int emptyColor) {
         float clamped = Math.max(0.0F, Math.min(1.0F, ratio));
-        graphics.fill(x, y, x + width, y + height, BORDER);
-        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF2A2A2A);
 
-        int fillHeight = (int) ((height - 2) * clamped);
-        if (fillHeight > 0) {
-            int top = y + height - 1 - fillHeight;
-            graphics.fill(x + 1, top, x + width - 1, y + height - 1, color);
-            graphics.fill(x + 1, top, x + 2, y + height - 1, colorDark);
+        // 外框：浅灰 + 右下阴影
+        graphics.fill(x, y, x + width, y + height, 0xFFC6C6C6);
+        graphics.fill(x + width - 1, y, x + width, y + height, 0xFF999999);
+        graphics.fill(x, y + height - 1, x + width, y + height, 0xFF999999);
+
+        // 内凹斜边：左上暗、右下亮
+        graphics.fill(x + 1, y + 1, x + width - 1, y + 2, 0xFF373737);
+        graphics.fill(x + 1, y + 1, x + 2, y + height - 1, 0xFF373737);
+        graphics.fill(x + width - 2, y + 1, x + width - 1, y + height - 1, 0xFFFFFFFF);
+        graphics.fill(x + 1, y + height - 2, x + width - 1, y + height - 1, 0xFFFFFFFF);
+
+        int innerX = x + 2;
+        int innerY = y + 2;
+        int innerWidth = width - 4;
+        int innerHeight = height - 4;
+        if (innerWidth <= 0 || innerHeight <= 0) {
+            return;
         }
+
+        int fillRows = Math.round(innerHeight * clamped);
+        int fillTop = innerY + innerHeight - fillRows;
+
+        // 圆柱渐变的横向分带权重（边缘暗、中间亮）
+        float[] zones = {0.60F, 0.74F, 0.86F, 1.0F, 0.9F, 0.78F, 0.66F};
+
+        for (int row = 0; row < innerHeight; row++) {
+            int py = innerY + row;
+            boolean filled = py >= fillTop;
+            int base = filled ? fillColor : emptyColor;
+            // 每隔 1px 一条更暗的条纹，做出扫描线质感
+            boolean stripe = (row & 1) == 0;
+            if (stripe) {
+                base = scale(base, 0.78F);
+            }
+
+            for (int zone = 0; zone < zones.length; zone++) {
+                int zx = innerX + innerWidth * zone / zones.length;
+                int zxEnd = innerX + innerWidth * (zone + 1) / zones.length;
+                if (zxEnd > zx) {
+                    graphics.fill(zx, py, zxEnd, py + 1, scale(base, zones[zone]));
+                }
+            }
+        }
+    }
+
+    /** 按比例缩放 RGB（alpha 不变）。 */
+    private static int scale(int argb, float factor) {
+        int a = (argb >>> 24) & 0xFF;
+        int r = Math.min(255, Math.round(((argb >> 16) & 0xFF) * factor));
+        int g = Math.min(255, Math.round(((argb >> 8) & 0xFF) * factor));
+        int b = Math.min(255, Math.round((argb & 0xFF) * factor));
+        return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
     /** 横向进度条（从左往右填充）。 */

@@ -35,7 +35,7 @@ public class LowCombustionFluidPortScreen extends IfMachineScreen<LowCombustionF
 
         float ratio = capacity <= 0 ? 0.0F : (float) amount / (float) capacity;
         IfPanel.drawVerticalBar(graphics, x + TANK_X, y + TANK_Y, TANK_WIDTH, TANK_HEIGHT,
-                ratio, 0xFF3A84D6, 0xFF245688);
+                ratio, 0xFF3A84D6, 0xFF16283B);
 
         String name = fluid.isEmpty()
                 ? Component.translatable("gui.ifmoremachine.low_combustion.tank_empty").getString()
