@@ -951,3 +951,55 @@ public final class MMClientFluids {
 | 断点调试 | IDEA 里 Debug 运行 `runClient`，在方块实体 tick 里打断点 |
 
 > 加完新内容后，至少跑一次 `gradlew build` 和 `/ifmoremachine selftest`，确认没把原有机器弄坏。
+
+---
+
+## 17. 多设备开发（GitHub 同步）
+
+仓库地址：**https://github.com/lingbin520/IndustrialForegoingMoreMachine**
+
+### 新设备第一次拉取
+
+1. 装好 **JDK 21**（`javac -version` 能看到 21）和 IntelliJ IDEA。
+2. 克隆仓库：
+
+   ```bash
+   git clone https://github.com/lingbin520/IndustrialForegoingMoreMachine.git
+   ```
+
+3. IDEA：**File → Open** 选这个文件夹，等 Gradle 同步完成（首次会下载 NeoForge / Minecraft，约 1–2 GB）。
+4. 如果新设备需要代理，在 `C:\Users\<用户名>\.gradle\gradle.properties`（用户级，不要写进项目）里加：
+
+   ```properties
+   systemProp.http.proxyHost=127.0.0.1
+   systemProp.http.proxyPort=7890
+   systemProp.https.proxyHost=127.0.0.1
+   systemProp.https.proxyPort=7890
+   ```
+
+5. 命令行验证：Windows `gradlew.bat build`，Linux/macOS `./gradlew build`。
+
+> `build/`、`run/`、`.gradle/`、`.idea/` 都在 `.gitignore` 里，不会被同步，换设备不用拷贝。
+
+### 日常同步
+
+```bash
+git pull --rebase        # 开工前先拉
+# ... 改代码 ...
+gradlew.bat build        # 本地验证
+git add -A
+git commit -m "说明这次改了什么"
+git push
+```
+
+### CI
+
+每次 push 到 `main`，GitHub Actions 会自动跑 `.github/workflows/build.yml`（`./gradlew build`），结果看仓库的 **Actions** 页或首页的 Build 徽章。
+
+> CI 跑在 GitHub 的机器上、不走本机代理，所以项目里的 `gradle.properties` 不要写死代理（本项目已经把代理放在用户级配置里）。
+
+### 小建议
+
+- 发布前在本地跑一次 `gradlew clean build`，确认从零构建也能过；
+- 换设备前先 `git push`，避免两边分叉；
+- 注意 GitHub 单文件 100 MB 限制，大贴图建议压缩后再提交。
