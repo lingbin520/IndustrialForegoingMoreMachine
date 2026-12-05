@@ -3,7 +3,7 @@
   "category": "misc",
   "pattern": ["IBI", "IFI", "SSS"],
   "key": {
-    "I": { "item": "minecraft:iron_ingot" },
+    "I": { "item": "ifmoremachine:low_combustion_casing" },
     "B": { "item": "minecraft:iron_block" },
     "F": { "tag": "industrialforegoing:machine_frame/pity" },
     "S": { "item": "minecraft:smooth_stone" }

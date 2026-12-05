@@ -7,5 +7,5 @@
     "F": { "tag": "industrialforegoing:machine_frame/pity" },
     "S": { "item": "minecraft:smooth_stone_slab" }
   },
-  "result": { "count": 1, "id": "ifmoremachine:low_combustion_casing" }
+  "result": { "count": 4, "id": "ifmoremachine:low_combustion_casing" }
 }

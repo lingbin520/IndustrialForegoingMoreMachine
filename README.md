@@ -437,3 +437,514 @@ A：在 `IndustrialFurnaceBlockEntity#tick` 里打断点，用 `runClient` 启�
 3. 给机器加配方类型（`RecipeType` + `RecipeSerializer`），而不是像示例这样直接读原版熔炼配方；
 4. 想做得更“工业先锋”一点：研究 `IndustrialMachineTile` 和 `TitaniumTab`，把机器的 GUI 换成 Titanium 的 `IAssetProvider` 体系；
 5. 提交到 Git 后，`.github/workflows/build.yml` 已经配好在 GitHub Actions 上自动构建（注意它跑在 GitHub 的机器上，不走本机代理）。
+
+---
+
+## 16. 开发教程：自己加方块 / 物品 / 机器 / 多方块 / 流体
+
+> 这一节是给你后续开发用的速查手册。所有写法都能在本项目现有代码里找到完整实现，照着改名字即可。
+> 加东西的套路永远是三步：**写类 → 注册 → 补资源**，少任何一步游戏里就会紫黑块、掉不出东西或者不显示名字。
+
+### 16.1 加一个普通方块
+
+**① 写方块类**（`src/main/java/com/ifmore/machine/block/MyBlock.java`）：
+
+```java
+package com.ifmore.machine.block;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.level.block.Block;
+
+public class MyBlock extends Block {
+    // 1.21 起所有方块都要提供 codec，简单方块用 simpleCodec 即可
+    public static final MapCodec<MyBlock> CODEC = simpleCodec(MyBlock::new);
+
+    public MyBlock(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    protected MapCodec<? extends Block> codec() {
+        return CODEC;
+    }
+}
+```
+
+> 如果不需要自定义行为，其实可以直接注册 `new Block(...)`，不用写类。
+
+**② 注册**（`registry/MMBlocks.java` + `registry/MMItems.java`）：
+
+```java
+public static final DeferredBlock<MyBlock> MY_BLOCK = BLOCKS.register("my_block",
+        () -> new MyBlock(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL)
+                .strength(3.5F, 6.0F)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.METAL)));
+
+// 对应物品（放在 MMItems 里）
+public static final DeferredItem<BlockItem> MY_BLOCK_ITEM = ITEMS.register("my_block",
+        () -> new BlockItem(MMBlocks.MY_BLOCK.get(), new Item.Properties()));
+```
+
+**③ 补资源**（缺一个都会出问题）：
+
+| 文件 | 作用 |
+| --- | --- |
+| `assets/ifmoremachine/blockstates/my_block.json` | 方块状态 → 模型 |
+| `assets/ifmoremachine/models/block/my_block.json` | 方块模型 |
+| `assets/ifmoremachine/models/item/my_block.json` | 物品栏里的模型 |
+| `assets/ifmoremachine/textures/block/my_block.png` | 16×16 贴图 |
+| `data/ifmoremachine/loot_table/blocks/my_block.json` | 掉落物 |
+| `assets/ifmoremachine/lang/en_us.json` / `zh_cn.json` | `block.ifmoremachine.my_block` |
+| `data/minecraft/tags/block/mineable/pickaxe.json` | 镐子可挖（可选） |
+
+`blockstates/my_block.json`：
+
+```json
+{ "variants": { "": { "model": "ifmoremachine:block/my_block" } } }
+```
+
+`models/block/my_block.json`：
+
+```json
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": { "all": "ifmoremachine:block/my_block" }
+}
+```
+
+`models/item/my_block.json`：
+
+```json
+{ "parent": "ifmoremachine:block/my_block" }
+```
+
+`loot_table/blocks/my_block.json`（1.21 起是**单数** `loot_table`）：
+
+```json
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [{ "condition": "minecraft:survives_explosion" }],
+      "entries": [{ "type": "minecraft:item", "name": "ifmoremachine:my_block" }],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "ifmoremachine:blocks/my_block"
+}
+```
+
+---
+
+### 16.2 加一个物品
+
+**① 注册**（`registry/MMItems.java`）：
+
+```java
+// 普通物品
+public static final DeferredItem<Item> MY_ITEM = ITEMS.register("my_item",
+        () -> new Item(new Item.Properties()));
+
+// 食物（1.21 用 saturationModifier）
+public static final DeferredItem<Item> MY_FOOD = ITEMS.register("my_food",
+        () -> new Item(new Item.Properties().food(new FoodProperties.Builder()
+                .nutrition(4)
+                .saturationModifier(0.3F)
+                .build())));
+```
+
+**② 模型**（`assets/ifmoremachine/models/item/my_item.json`）：
+
+```json
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "ifmoremachine:item/my_item" }
+}
+```
+
+**③ 贴图 + 语言**：`textures/item/my_item.png`、`item.ifmoremachine.my_item`。
+
+**④ 放进创造模式物品栏**：在 `MMCreativeTabs.MAIN` 的 `displayItems` 里 `output.accept(MMItems.MY_ITEM.get());`
+
+---
+
+### 16.3 加一台机器（方块 + 方块实体 + 界面）
+
+完整范例就是本项目的 **工业熔炉**，建议直接复制这四个文件改名：
+
+- `machine/IndustrialFurnaceBlock.java`
+- `machine/IndustrialFurnaceBlockEntity.java`
+- `machine/IndustrialFurnaceMenu.java`
+- `client/IndustrialFurnaceScreen.java`
+
+**① 方块**：继承 `BaseEntityBlock`，负责创建方块实体、注册 ticker、右键开界面：
+
+```java
+public class MyMachineBlock extends BaseEntityBlock {
+    public static final MapCodec<MyMachineBlock> CODEC = simpleCodec(MyMachineBlock::new);
+
+    public MyMachineBlock(Properties properties) { super(properties); }
+
+    @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
+    @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
+
+    @Nullable @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new MyMachineBlockEntity(pos, state);
+    }
+
+    @Nullable @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide ? null
+                : createTickerHelper(type, MMBlockEntities.MY_MACHINE.get(), MyMachineBlockEntity::serverTick);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (level.getBlockEntity(pos) instanceof MyMachineBlockEntity machine) {
+            player.openMenu(machine, pos);
+        }
+        return InteractionResult.CONSUME;
+    }
+}
+```
+
+**② 方块实体**：物品栏 + 能量 + 每 tick 逻辑 + 存档 + `MenuProvider`：
+
+```java
+public class MyMachineBlockEntity extends BlockEntity implements MenuProvider {
+    private final ItemStackHandler inventory = new ItemStackHandler(2) {
+        @Override protected void onContentsChanged(int slot) { setChanged(); }
+    };
+    private final EnergyStorage energy = new EnergyStorage(20_000, 512, 0, 0);
+    private int progress;
+
+    public MyMachineBlockEntity(BlockPos pos, BlockState state) {
+        super(MMBlockEntities.MY_MACHINE.get(), pos, state);
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, MyMachineBlockEntity be) {
+        if (be.energy.getEnergyStored() >= 40) {
+            be.energy.extractEnergy(40, false);
+            be.progress++;
+            be.setChanged();
+        }
+    }
+
+    public ItemStackHandler getInventory() { return inventory; }
+    public EnergyStorage getEnergy() { return energy; }
+
+    @Override public Component getDisplayName() { return Component.translatable("block.ifmoremachine.my_machine"); }
+
+    @Nullable @Override
+    public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
+        return new MyMachineMenu(id, playerInventory, this);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("Inventory", inventory.serializeNBT(registries));
+        tag.put("Energy", energy.serializeNBT(registries));
+        tag.putInt("Progress", progress);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        inventory.deserializeNBT(registries, tag.getCompound("Inventory"));
+        energy.deserializeNBT(registries, tag.get("Energy"));
+        progress = tag.getInt("Progress");
+    }
+}
+```
+
+**③ 注册方块实体类型**（`registry/MMBlockEntities.java`）：
+
+```java
+public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MyMachineBlockEntity>> MY_MACHINE =
+        BLOCK_ENTITIES.register("my_machine", () -> BlockEntityType.Builder
+                .of(MyMachineBlockEntity::new, MMBlocks.MY_MACHINE.get())
+                .build(null));
+```
+
+**④ 注册能力**（`MoreMachine#registerCapabilities`），这样漏斗、管道、工业先锋的机器才能和它交互：
+
+```java
+event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, MMBlockEntities.MY_MACHINE.get(),
+        (be, side) -> be.getInventory());
+event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MMBlockEntities.MY_MACHINE.get(),
+        (be, side) -> be.getEnergy());
+```
+
+**⑤ 菜单 + 界面**：菜单继承 `AbstractContainerMenu`，用 `IMenuTypeExtension.create(...)` 注册；界面继承本项目封装的 `IfMachineScreen`，只需要实现 `renderContent`：
+
+```java
+public class MyMachineScreen extends IfMachineScreen<MyMachineMenu> {
+    public MyMachineScreen(MyMachineMenu menu, Inventory playerInventory, Component title) {
+        super(menu, playerInventory, title);
+    }
+
+    @Override
+    protected void renderContent(GuiGraphics graphics, int x, int y, float partialTick, int mouseX, int mouseY) {
+        renderCenteredTitle(graphics);
+        // 在这里画能量条 / 进度条 / 文字，参考 LowCombustionScreen
+    }
+}
+```
+
+最后在 `client/MMClient` 的 `registerScreens` 里 `event.register(MMMenus.MY_MACHINE.get(), MyMachineScreen::new);`。
+
+**⑥ 数据同步要点**：服务端和客户端之间用 `ContainerData`（只支持 int）。**`get()` 和 `set()` 都要实现**——`set()` 负责把服务端发来的值存到字段里，只写 `get()` 会导致界面永远显示 0（本项目就踩过这个坑）。
+
+**⑦ 读配方**：直接查原版配方类型即可：
+
+```java
+Optional<RecipeHolder<SmeltingRecipe>> recipe = level.getRecipeManager()
+        .getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(inputStack), level);
+
+// 输出
+ItemStack result = recipe.get().value().getResultItem(level.registryAccess());
+```
+
+---
+
+### 16.4 加一个多方块结构
+
+完整范例：**小型低端火力发电机**，核心文件：
+
+- `generator/LowCombustionStructure.java` —— 结构校验
+- `generator/LowCombustionControllerBlock.java` / `...BlockEntity.java` —— 控制器
+- `generator/LowCombustionPortBlock*.java` / `...BlockEntity.java` —— 端口
+- `compat/jei/MultiblockCategory.java` —— JEI 预览页
+
+**① 先定规则**：画出 3×3×3 每层用什么方块，规定哪些方块可替换、每种最多几个。比如：
+
+```
+第 1 层：外壳 ×9
+第 2 层：外壳 / 核心 / 控制器（控制器在某一面正中）
+第 3 层：外壳 ×9
+任一外壳可换成端口；能量口必须 1 个，物品/流体口各最多 1 个
+```
+
+**② 写校验器**：以控制器为基准，自动尝试四个水平方向（这样玩家怎么摆都能识别）：
+
+```java
+@Nullable
+public static Formed validate(Level level, BlockPos controllerPos) {
+    for (Direction direction : Direction.Plane.HORIZONTAL) {
+        BlockPos core = controllerPos.relative(direction);
+        // 遍历 core 周围 3×3×3，检查每个位置
+        // 中心必须是核心；controllerPos 必须是控制器；其余是外壳或端口
+        // 统计端口数量，返回 Formed 记录
+    }
+    return null;
+}
+```
+
+校验结果用一个 record 存下来（核心、能量口、物品口、流体口坐标），控制器每 **20 tick** 重新校验一次即可，不要每 tick 扫 27 个方块：
+
+```java
+if (validateCooldown-- <= 0) {
+    revalidate();
+    validateCooldown = 20;
+}
+```
+
+**③ 端口数量规则**：校验时用局部变量记 `energyPort / itemPort / fluidPort`，遇到第二个同类型直接返回 `null`；最后没有能量口也返回 `null`。
+
+**④ 成型后**：控制器从 `Formed` 里拿端口坐标，用 `level.getBlockEntity(pos)` 取到端口 BE，读写它的缓存。方块被敲掉后下一次校验自然失败，发电逻辑要判空并清零状态。
+
+**⑤ 性能**：结构校验只读 `level.getBlockState`，27 次很便宜；但**不要**每 tick 做，也不要每 tick 遍历大范围找控制器。
+
+**⑥ JEI 预览（可选）**：照 `MultiblockCategory` 写一个 JEI 分类，按层画 3×3 物品图标，底部列出需求方块和数量区间，`getTooltip` 里返回“最少/最多几个”。
+
+---
+
+### 16.5 加一种流体
+
+NeoForge 1.21 的流体要四样东西：**FluidType**（属性）、**Source/Flowing 两个 Fluid**、**LiquidBlock**（放在世界里的方块）、**Bucket**（桶）。
+
+**① 注册类**（`registry/MMFluids.java`，下面用 `molten_slime` 举例，名字自己换）：
+
+```java
+public final class MMFluids {
+    public static final DeferredRegister<Fluid> FLUIDS =
+            DeferredRegister.create(Registries.FLUID, MoreMachine.MOD_ID);
+    public static final DeferredRegister<FluidType> FLUID_TYPES =
+            DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, MoreMachine.MOD_ID);
+
+    public static final DeferredHolder<FluidType, FluidType> MOLTEN_SLIME_TYPE = FLUID_TYPES.register("molten_slime",
+            () -> new FluidType(FluidType.Properties.create()
+                    .density(2000)
+                    .viscosity(10000)
+                    .temperature(1300)
+                    .lightLevel(10)));
+
+    public static final DeferredHolder<Fluid, BaseFlowingFluid.Source> MOLTEN_SLIME =
+            FLUIDS.register("molten_slime", () -> new BaseFlowingFluid.Source(properties()));
+    public static final DeferredHolder<Fluid, BaseFlowingFluid.Flowing> MOLTEN_SLIME_FLOWING =
+            FLUIDS.register("flowing_molten_slime", () -> new BaseFlowingFluid.Flowing(properties()));
+
+    private static BaseFlowingFluid.Properties properties() {
+        return new BaseFlowingFluid.Properties(MOLTEN_SLIME_TYPE, MOLTEN_SLIME, MOLTEN_SLIME_FLOWING)
+                .block(MMBlocks.MOLTEN_SLIME_BLOCK)
+                .bucket(MMItems.MOLTEN_SLIME_BUCKET)
+                .slopeFindDistance(4)
+                .levelDecreasePerBlock(1)
+                .tickRate(10);
+    }
+}
+```
+
+**② 方块 + 桶**：
+
+```java
+// MMBlocks
+public static final DeferredBlock<LiquidBlock> MOLTEN_SLIME_BLOCK = BLOCKS.register("molten_slime",
+        () -> new LiquidBlock((FlowingFluid) MMFluids.MOLTEN_SLIME.get(),
+                BlockBehaviour.Properties.of()
+                        .noCollission()
+                        .strength(100.0F)
+                        .noLootTable()));
+
+// MMItems
+public static final DeferredItem<BucketItem> MOLTEN_SLIME_BUCKET = ITEMS.register("molten_slime_bucket",
+        () -> new BucketItem(MMFluids.MOLTEN_SLIME.get(),
+                new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
+```
+
+**③ 注册顺序很重要**：在 `MoreMachine` 构造函数里**先注册流体类型和流体，再注册方块/物品**：
+
+```java
+MMFluids.FLUID_TYPES.register(modEventBus);
+MMFluids.FLUIDS.register(modEventBus);
+MMBlocks.BLOCKS.register(modEventBus);
+MMItems.ITEMS.register(modEventBus);
+```
+
+**④ 客户端贴图与颜色**（客户端专用类）：
+
+```java
+@Mod(value = MoreMachine.MOD_ID, dist = Dist.CLIENT)
+public final class MMClientFluids {
+    public MMClientFluids(IEventBus modBus) {
+        modBus.addListener(MMClientFluids::registerExtensions);
+    }
+
+    private static void registerExtensions(RegisterClientExtensionsEvent event) {
+        event.registerFluidType(new IClientFluidTypeExtensions() {
+            @Override public ResourceLocation getStillTexture() {
+                return ResourceLocation.fromNamespaceAndPath(MoreMachine.MOD_ID, "block/molten_slime_still");
+            }
+            @Override public ResourceLocation getFlowingTexture() {
+                return ResourceLocation.fromNamespaceAndPath(MoreMachine.MOD_ID, "block/molten_slime_flowing");
+            }
+            @Override public int getTintColor() {
+                return 0xFF88FF88;
+            }
+        }, MMFluids.MOLTEN_SLIME_TYPE);
+    }
+}
+```
+
+**⑤ 资源**：
+
+- `assets/ifmoremachine/textures/block/molten_slime_still.png`
+- `assets/ifmoremachine/textures/block/molten_slime_flowing.png`
+- `assets/ifmoremachine/blockstates/molten_slime.json`（`LiquidBlock` 用 `minecraft:block/water` 这类模型即可，参考原版水）
+- `assets/ifmoremachine/models/item/molten_slime_bucket.json`
+- lang：`fluid_type.ifmoremachine.molten_slime`、`block.ifmoremachine.molten_slime`、`item.ifmoremachine.molten_slime_bucket`
+
+**⑥ 把流体当燃料**：在 `LowCombustionFuels.fluidItemsPerBucket` 里加一条即可，JEI 里的燃料页会自动多出这一条。
+
+---
+
+### 16.6 数据文件路径速查（1.21.1）
+
+| 内容 | 路径 |
+| --- | --- |
+| 方块状态 | `assets/<id>/blockstates/<block>.json` |
+| 方块模型 | `assets/<id>/models/block/<block>.json` |
+| 物品模型 | `assets/<id>/models/item/<item>.json` |
+| 方块贴图 | `assets/<id>/textures/block/<name>.png` |
+| 物品贴图 | `assets/<id>/textures/item/<name>.png` |
+| 语言 | `assets/<id>/lang/en_us.json`、`zh_cn.json` |
+| 战利品表 | `data/<id>/loot_table/blocks/<block>.json`（**单数**） |
+| 配方 | `data/<id>/recipe/<name>.json`（**单数**） |
+| 方块标签 | `data/minecraft/tags/block/...` |
+| 物品标签 | `data/minecraft/tags/item/...` |
+
+有序配方：
+
+```json
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["III", "IFI", "SSS"],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "F": { "tag": "industrialforegoing:machine_frame/pity" },
+    "S": { "item": "minecraft:smooth_stone_slab" }
+  },
+  "result": { "count": 1, "id": "ifmoremachine:my_block" }
+}
+```
+
+无序配方把 `pattern` / `key` 换成：
+
+```json
+"ingredients": [
+  { "item": "minecraft:iron_ingot" },
+  { "item": "minecraft:redstone" }
+]
+```
+
+熔炉配方：
+
+```json
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": { "item": "minecraft:iron_ore" },
+  "result": { "id": "minecraft:iron_ingot", "count": 1 },
+  "experience": 0.7,
+  "cookingtime": 200
+}
+```
+
+---
+
+### 16.7 踩过的坑（本项目真实遇到）
+
+1. **`ContainerData.set()` 不实现** → 界面永远显示 0 / 未成形。`get` 和 `set` 都要写。
+2. **`ItemStackHandler` 变化不会通知菜单** → 放在 `slotsChanged` 里的逻辑永远不执行；要么放到方块实体 tick，要么放到 `broadcastChanges`。
+3. **`EnergyStorage` 的 `maxExtract = 0`** → 机器内部 `extractEnergy` 也会返回 0；内部扣电要自己写方法直接改 `energy` 字段。
+4. **能量端口送不出去的电要放回缓存**，否则缓存永远填不满（本项目就是 250 FE 卡住的根因）。
+5. **掉落物路径是 `loot_table` 单数**，写成 `loot_tables` 会导致方块被挖掉后什么都不掉。
+6. **物品模型忘了写** → 物品栏里是紫黑方块。
+7. **`createTickerHelper` 的方块实体类型必须和注册的一致**，否则 ticker 不执行。
+8. **客户端类不要放在主包里直接被服务端加载**：用 `@Mod(value = MOD_ID, dist = Dist.CLIENT)` 或 `@EventBusSubscriber(value = Dist.CLIENT)`。
+9. **方块状态多了/少了属性** → 模型加载失败，方块变紫黑；改了 `createBlockStateDefinition` 记得同步 blockstate JSON。
+10. **流体注册顺序**：先 `FLUID_TYPES` → `FLUIDS` → 方块/桶，否则 `LiquidBlock` 构造时拿不到流体。
+11. **多方块只认一个朝向** → 玩家摆反就不成形；校验时把四个水平方向都试一遍。
+12. **JEI 催化剂挂错**：通用方块（比如端口）不要挂到具体机器的配方页上，否则所有用到该方块的地方都会冒出这台机器的配方。
+
+---
+
+### 16.8 调试与验证
+
+| 手段 | 用法 |
+| --- | --- |
+| 自测命令 | `/ifmoremachine selftest`，服务端跑 14 项检查，结果写日志和聊天栏 |
+| 快速搭结构 | `/ifmoremachine build`，在玩家面前搭一台并看向控制器 |
+| 直接进存档 | `gradlew runClient -PquickPlayWorld=<存档文件夹名>` |
+| 看日志 | `run/logs/latest.log`，搜 `SELFTEST` / `ERROR` / 你的模组 id |
+| 重载资源 | 游戏里 `F3 + T`（模型/贴图），JEI 配方需要重启或 `/reload` |
+| 断点调试 | IDEA 里 Debug 运行 `runClient`，在方块实体 tick 里打断点 |
+
+> 加完新内容后，至少跑一次 `gradlew build` 和 `/ifmoremachine selftest`，确认没把原有机器弄坏。
