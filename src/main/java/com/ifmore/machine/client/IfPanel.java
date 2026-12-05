@@ -111,6 +111,74 @@ public final class IfPanel {
         }
     }
 
+    /**
+     * 流体罐：和液柱条同样的斜面外框，内部直接贴流体的动态贴图（带缓慢下流偏移），
+     * 再叠几道水平的液位刻度线。
+     */
+    public static void drawFluidBar(GuiGraphics graphics, int x, int y, int width, int height,
+                                    float ratio, net.neoforged.neoforge.fluids.FluidStack fluid) {
+        float clamped = Math.max(0.0F, Math.min(1.0F, ratio));
+
+        // 外框
+        graphics.fill(x, y, x + width, y + height, 0xFFC6C6C6);
+        graphics.fill(x + width - 1, y, x + width, y + height, 0xFF999999);
+        graphics.fill(x, y + height - 1, x + width, y + height, 0xFF999999);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + 2, 0xFF373737);
+        graphics.fill(x + 1, y + 1, x + 2, y + height - 1, 0xFF373737);
+        graphics.fill(x + width - 2, y + 1, x + width - 1, y + height - 1, 0xFFFFFFFF);
+        graphics.fill(x + 1, y + height - 2, x + width - 1, y + height - 1, 0xFFFFFFFF);
+
+        int innerX = x + 2;
+        int innerY = y + 2;
+        int innerWidth = width - 4;
+        int innerHeight = height - 4;
+        if (innerWidth <= 0 || innerHeight <= 0) {
+            return;
+        }
+
+        // 空槽底色（浅灰内凹）
+        graphics.fill(innerX, innerY, innerX + innerWidth, innerY + innerHeight, 0xFFA8A8A8);
+
+        if (!fluid.isEmpty() && clamped > 0.0F) {
+            int fillHeight = Math.round(innerHeight * clamped);
+            int fillTop = innerY + innerHeight - fillHeight;
+
+            net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions extensions =
+                    net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid.getFluid());
+            net.minecraft.resources.ResourceLocation stillTexture = extensions.getStillTexture();
+            if (stillTexture != null) {
+                net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = net.minecraft.client.Minecraft
+                        .getInstance()
+                        .getTextureAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)
+                        .apply(stillTexture);
+
+                int tint = extensions.getTintColor();
+                float alpha = ((tint >>> 24) & 0xFF) / 255.0F;
+                if (alpha == 0.0F) {
+                    alpha = 1.0F;
+                }
+                float red = ((tint >> 16) & 0xFF) / 255.0F;
+                float green = ((tint >> 8) & 0xFF) / 255.0F;
+                float blue = (tint & 0xFF) / 255.0F;
+
+                graphics.enableScissor(innerX, fillTop, innerX + innerWidth, innerY + innerHeight);
+                // 缓慢向下滚动，配合贴图自带的帧动画做出流动感
+                int scroll = (int) ((net.minecraft.Util.getMillis() / 90L) % 16L);
+                for (int tileY = fillTop - 16; tileY < innerY + innerHeight; tileY += 16) {
+                    for (int tileX = innerX; tileX < innerX + innerWidth; tileX += 16) {
+                        graphics.blit(tileX, tileY + scroll, 0, 16, 16, sprite, red, green, blue, alpha);
+                    }
+                }
+                graphics.disableScissor();
+            }
+        }
+
+        // 液位刻度线
+        for (int lineY = innerY + 8; lineY < innerY + innerHeight; lineY += 8) {
+            graphics.fill(innerX + 2, lineY, innerX + innerWidth - 2, lineY + 1, 0x55000000);
+        }
+    }
+
     /** 按比例缩放 RGB（alpha 不变）。 */
     private static int scale(int argb, float factor) {
         int a = (argb >>> 24) & 0xFF;
