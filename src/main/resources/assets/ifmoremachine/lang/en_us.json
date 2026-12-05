@@ -30,5 +30,11 @@
   "gui.ifmoremachine.jei.requirement": "%s: %s to %s",
   "tooltip.ifmoremachine.port.energy": "Buffer: 10,000 FE - Output: 256 FE/t",
   "tooltip.ifmoremachine.port.item": "Buffer: 4 slots",
-  "tooltip.ifmoremachine.port.fluid": "Buffer: 4 B (4,000 mB)"
+  "tooltip.ifmoremachine.port.fluid": "Buffer: 4 B (4,000 mB)",
+  "gui.ifmoremachine.low_combustion.tank_tooltip": "%s: %s / %s mB",
+  "gui.ifmoremachine.jei.fuel.title": "Combustion Generator Fuel",
+  "gui.ifmoremachine.jei.fuel.burn_time": "Burn time: %s s",
+  "gui.ifmoremachine.jei.fuel.generation": "Generation: %s FE/t",
+  "gui.ifmoremachine.jei.fuel.total": "Total: %s FE",
+  "gui.ifmoremachine.jei.fuel.fluid_amount": "%s mB per burn"
 }

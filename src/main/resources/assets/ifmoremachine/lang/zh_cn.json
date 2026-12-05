@@ -30,5 +30,11 @@
   "gui.ifmoremachine.jei.requirement": "%s：最少 %s 个，最多 %s 个",
   "tooltip.ifmoremachine.port.energy": "缓存 10,000 FE · 每 tick 输出 256 FE",
   "tooltip.ifmoremachine.port.item": "缓存 4 格",
-  "tooltip.ifmoremachine.port.fluid": "缓存 4 B（4,000 mB）"
+  "tooltip.ifmoremachine.port.fluid": "缓存 4 B（4,000 mB）",
+  "gui.ifmoremachine.low_combustion.tank_tooltip": "%s：%s / %s mB",
+  "gui.ifmoremachine.jei.fuel.title": "小型低端火力发电机燃料",
+  "gui.ifmoremachine.jei.fuel.burn_time": "燃烧时间：%s 秒",
+  "gui.ifmoremachine.jei.fuel.generation": "发电量：%s FE/t",
+  "gui.ifmoremachine.jei.fuel.total": "总发电量：%s FE",
+  "gui.ifmoremachine.jei.fuel.fluid_amount": "每次消耗 %s mB"
 }

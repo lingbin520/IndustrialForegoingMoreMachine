@@ -35,14 +35,6 @@ public class LowCombustionFluidPortScreen extends IfMachineScreen<LowCombustionF
 
         float ratio = capacity <= 0 ? 0.0F : (float) amount / (float) capacity;
         IfPanel.drawFluidBar(graphics, x + TANK_X, y + TANK_Y, TANK_WIDTH, TANK_HEIGHT, ratio, fluid);
-
-        String name = fluid.isEmpty()
-                ? Component.translatable("gui.ifmoremachine.low_combustion.tank_empty").getString()
-                : fluid.getHoverName().getString();
-        graphics.drawString(this.font, name, x + 10, y + 24, IfPanel.TEXT, false);
-        graphics.drawString(this.font,
-                Component.translatable("gui.ifmoremachine.low_combustion.tank_amount", amount, capacity).getString(),
-                x + 10, y + 36, IfPanel.TEXT, false);
     }
 
     @Override
@@ -56,9 +48,11 @@ public class LowCombustionFluidPortScreen extends IfMachineScreen<LowCombustionF
             LowCombustionPortBlockEntity blockEntity = this.menu.getBlockEntity();
             if (blockEntity != null) {
                 FluidStack fluid = blockEntity.getFluidTank().getFluid();
+                int capacity = blockEntity.getFluidTank().getCapacity();
                 Component tooltip = fluid.isEmpty()
                         ? Component.translatable("gui.ifmoremachine.low_combustion.tank_empty")
-                        : fluid.getHoverName();
+                        : Component.translatable("gui.ifmoremachine.low_combustion.tank_tooltip",
+                                fluid.getHoverName(), fluid.getAmount(), capacity);
                 graphics.renderTooltip(this.font, tooltip, mouseX, mouseY);
             }
         }
