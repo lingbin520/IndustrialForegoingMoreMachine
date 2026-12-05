@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ifmoremachine:block/industrial_furnace_side",
+    "down": "ifmoremachine:block/industrial_furnace_bottom",
+    "up": "ifmoremachine:block/industrial_furnace_top",
+    "north": "ifmoremachine:block/industrial_furnace_front",
+    "east": "ifmoremachine:block/industrial_furnace_side",
+    "south": "ifmoremachine:block/industrial_furnace_side",
+    "west": "ifmoremachine:block/industrial_furnace_side"
+  }
+}

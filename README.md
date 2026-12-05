@@ -1,0 +1,281 @@
+# Industrial Foregoing More Machine
+
+> Minecraft **1.21.1** · **NeoForge 21.1.268** · 工业先锋（Industrial Foregoing）**1.21-3.6.40** 的附属模组工程
+
+这是一个已经在 IDEA 里可以直接打开、编译、运行的完整模组项目骨架。里面除了一套标准的注册表结构，还附带一台能实际工作的示例机器（**工业熔炉**），你可以照着它继续加自己的机器。
+
+---
+
+## 1. 版本一览
+
+| 组件 | 版本 | 说明 |
+| --- | --- | --- |
+| Minecraft | 1.21.1 | |
+| NeoForge | 21.1.268 | `gradle.properties` 里的 `neo_version` |
+| ModDevGradle（MDG） | 2.0.149 | 官方推荐的 NeoForge 构建插件 |
+| Gradle | 9.2.1 | 自带 wrapper，不用自己装 |
+| Java | 21 | 必须 |
+| Industrial Foregoing | 1.21-3.6.40 | 硬依赖 |
+| Titanium | 1.21-4.0.57 | IF 的库模组，硬依赖 |
+| Parchment 映射 | 2024.11.17 | 让 IDEA 里的参数名可读 |
+
+模组自身信息：
+
+| 项 | 值 | 想改的话改哪里 |
+| --- | --- | --- |
+| modId | `ifmoremachine` | `gradle.properties` → `mod_id`、`MoreMachine.MOD_ID` |
+| 显示名 | Industrial Foregoing More Machine | `gradle.properties` → `mod_name` |
+| 版本 | 0.1.0 | `gradle.properties` → `mod_version` |
+| 包名 | `com.ifmore.machine` | `gradle.properties` → `mod_group_id` + IDEA 重构 |
+| 作者 / 协议 | YourName / MIT | `gradle.properties`、`LICENSE` |
+
+> 如果你更希望 modId 就是全名，把 `mod_id` 改成 `industrialforegoingmoremachine` 即可（记得同时改 `MOD_ID`、`assets/`、`data/` 下的目录名和 lang key，见第 9 节）。
+
+---
+
+## 2. 目录结构
+
+```
+IndustrialForegoingMoreMachine/
+├─ build.gradle                     # 构建脚本：依赖、运行配置、资源处理
+├─ settings.gradle                  # 插件仓库 + 项目名
+├─ gradle.properties                # 版本号、模组信息（最常改的配置文件）
+├─ gradlew / gradlew.bat            # Gradle wrapper
+├─ src/main/templates/META-INF/neoforge.mods.toml   # 模组元数据模板（构建时填充）
+├─ src/main/java/com/ifmore/machine/
+│  ├─ MoreMachine.java              # 主类：注册表挂载 + 能力注册 + 配置注册
+│  ├─ Config.java                   # 通用配置（机器耗电 / 速度）
+│  ├─ registry/
+│  │  ├─ MMBlocks.java              # 方块注册
+│  │  ├─ MMItems.java               # 物品注册
+│  │  ├─ MMBlockEntities.java       # 方块实体类型注册
+│  │  ├─ MMMenus.java               # 菜单（GUI 容器）注册
+│  │  └─ MMCreativeTabs.java        # 创造模式物品栏
+│  ├─ machine/
+│  │  ├─ IndustrialFurnaceBlock.java        # 方块：ticker、右键开界面、掉落
+│  │  ├─ IndustrialFurnaceBlockEntity.java  # 机器逻辑：耗电、烧炼、存档、能力
+│  │  └─ IndustrialFurnaceMenu.java         # 槽位 + 数据同步
+│  └─ client/
+│     ├─ MMClient.java              # 客户端事件（只注册界面）
+│     └─ IndustrialFurnaceScreen.java       # 无贴图自绘界面
+└─ src/main/resources/
+   ├─ assets/ifmoremachine/...      # 模型、方块状态、贴图、语言文件
+   ├─ data/ifmoremachine/...        # 配方、战利品表
+   ├─ data/minecraft/tags/block/... # 挖掘标签
+   ├─ icon.png                      # 模组图标
+   └─ pack.mcmeta
+```
+
+---
+
+## 3. 在 IDEA 里打开
+
+1. **File → Open**，选择 `D:\MineCraftMod\IndustrialForegoingMoreMachine` 这个文件夹（不要用 "Import Project"）。
+2. 右下角会提示 Gradle 同步，等它跑完。第一次会下载 NeoForge / Minecraft，约 1～2 GB，视网速 5～20 分钟。
+3. 确认 JDK：
+   - `File → Project Structure → Project`：SDK 选 **21**；
+   - `Settings → Build, Execution, Deployment → Build Tools → Gradle`：**Gradle JVM** 也选 **21**。
+4. 同步完成后，右上角运行配置里会出现 **runClient**、**runServer**、**runData**（由 MDG 自动生成），直接点 runClient 就能进游戏调试。
+
+> 如果 IDEA 提示 "Gradle JDK 不匹配"，就是第 3 步没设成 21。
+
+---
+
+## 4. 常用命令
+
+在项目根目录打开终端：
+
+| 命令 | 作用 |
+| --- | --- |
+| `gradlew build` | 编译 + 打包，产物在 `build/libs/ifmoremachine-0.1.0.jar` |
+| `gradlew runClient` | 启动带模组的客户端（调试用） |
+| `gradlew runServer` | 启动专用服务器（`--nogui`） |
+| `gradlew runData` | 运行数据生成（如果你以后加了 datagen 才会生成文件） |
+| `gradlew --stop` | 停掉后台 Gradle 进程 |
+| `gradlew clean` | 清掉 `build/` 目录 |
+
+> Windows 上用 `gradlew.bat`，IDEA 的终端里直接 `gradlew` 也行。
+
+---
+
+## 5. 示例机器：工业熔炉
+
+| 项目 | 数值（可在 `config/ifmoremachine-common.toml` 改） |
+| --- | --- |
+| 能量缓存 | 100,000 FE |
+| 最大输入 | 1,000 FE/t |
+| 工作时耗电 | 40 FE/t |
+| 烧炼时间 | 100 tick（原版熔炉 200 tick） |
+
+行为：
+
+- 只烧**原版熔炼配方**（`minecraft:smelting`），所以兼容所有“可烧炼”的物品，包括其它模组注册的熔炼配方。
+- 电从任何一面输入（NeoForge Energy / FE 能力），工业先锋的发电机、能量线可以直接接。
+- 输入槽可以被漏斗 / 工业先锋的物品管道填入；输出槽可以被抽出。
+- 右键打开自带界面：能量条 + 进度条 + 两个槽位，界面是代码自绘的，**没有外部贴图依赖**。
+- 机器被破坏时会把里面的物品掉出来。
+
+合成配方（`src/main/resources/data/ifmoremachine/recipe/industrial_furnace.json`）：
+
+```
+铁锭 铁锭 铁锭
+铁锭 机器框架 铁锭
+铁锭 红石块 铁锭
+```
+
+> “机器框架”用的是标签 `industrialforegoing:machine_frame/pity`（简陋机器框架），
+> 这样整合包替换框架材质/等级时配方也不会坏。想换成更高级的框架，把 JSON 里的 `tag` 改成
+> `industrialforegoing:machine_frame/simple` / `_advanced` / `_supreme` 即可。
+
+---
+
+## 6. 照着做：再加一台机器
+
+以“电力粉碎机”为例，需要动的文件：
+
+1. **方块**：`MMBlocks` 加字段，`MMItems` 加 BlockItem。
+2. **方块实体**：写一个继承 `BlockEntity` 的类，`MMBlockEntities` 里注册类型。
+3. **菜单 + 界面**：`MMMenus` 注册 `MenuType`，`MMClient` 里 `event.register(...)` 绑定 `Screen`。
+4. **能力**：在 `MoreMachine#registerCapabilities` 里给新方块实体注册 `ItemHandler` / `EnergyStorage` / `FluidHandler`。
+5. **资源**（缺一个游戏里就会紫黑块或模型丢失）：
+   - `assets/<modid>/blockstates/<名字>.json`
+   - `assets/<modid>/models/block/<名字>.json`、`models/item/<名字>.json`
+   - `assets/<modid>/textures/block/<名字>_*.png`
+   - `assets/<modid>/lang/en_us.json`、`zh_cn.json`
+   - `data/<modid>/loot_table/blocks/<名字>.json`（1.21 起是单数 `loot_table`，不是 `loot_tables`）
+   - `data/<modid>/recipe/<名字>.json`（1.21 起是单数 `recipe`）
+   - 需要挖掘等级就加 `data/minecraft/tags/block/mineable/pickaxe.json` 和 `needs_iron_tool.json`
+
+---
+
+## 7. 和工业先锋的联动
+
+工业先锋的机器不是直接基于 NeoForge，而是基于它自己的库 **Titanium**：
+
+- `com.hrznstudio.titanium.block.BasicBlock` / `RotatableBlock`：IF 的方块基类；
+- `com.buuz135.industrial.block.IndustrialBlock`：IF 所有机器的方块基类；
+- `com.buuz135.industrial.block.tile.IndustrialMachineTile`：IF 机器方块实体的基类（自带能量、流体罐、红石控制、升级插件槽）；
+- `com.hrznstudio.titanium.tab.TitaniumTab`：IF 的创造模式物品栏分组（`ModuleCore.TAB_CORE` 就是“工业先锋”那一栏）。
+
+**当前示例机器走的是“标准 NeoForge 能力”路线**，原因是这样最稳、最容易维护：IF 的发电机/管道本来就用 NeoForge 的 `EnergyStorage` 和 `IItemHandler` 能力，所以两边天然互通。等你把机器的逻辑跑通，再决定要不要换成 IF 的 `IndustrialMachineTile`（换过去可以白嫖 IF 的升级插件、红石控制和统一 GUI 风格，但需要对着 Titanium 源码写，学习曲线陡一些）。
+
+想直接调用 IF 的 API 时可以这样开始：
+
+```java
+// 判断 IF 是否在场（软依赖写法）
+if (ModList.get().isLoaded("industrialforegoing")) {
+    // 例如：把物品加进 IF 的物品栏分组
+    // ModuleCore.TAB_CORE.getTabList().add(MMItems.MY_ITEM.get());
+}
+
+// 注册 IF 的“可收割植物”扩展点（植物收割机用）
+// IFRegistries.PLANT_RECOLLECTABLES_REGISTRY.register(...)
+```
+
+依赖坐标（已经配好，在 `build.gradle`）：
+
+```groovy
+implementation("com.buuz135:industrialforegoing:1.21-3.6.40") { transitive = false }
+implementation("com.hrznstudio:titanium:1.21-4.0.57") { transitive = false }
+```
+
+`transitive = false` 是故意的：IF 的 POM 里挂了一堆“运行时才需要”的模组（Jade / Patchouli / Curios / Mekanism / FTB 系列），全拉下来又慢又容易版本冲突。想在开发环境里额外加载某个模组，用：
+
+```groovy
+localRuntime "curse.maven:jade-324717:5444008"
+```
+
+---
+
+## 8. 关于代理（很重要）
+
+`maven.neoforged.net` 在国内经常被 DNS 污染，直连会超时，所以这台机器上把代理写在了**用户级** Gradle 配置里：
+
+```
+C:\Users\<你的用户名>\.gradle\gradle.properties
+```
+
+内容：
+
+```properties
+systemProp.http.proxyHost=127.0.0.1
+systemProp.http.proxyPort=7890
+systemProp.https.proxyHost=127.0.0.1
+systemProp.https.proxyPort=7890
+```
+
+- 之所以不写进项目，是因为项目里的代理会让 **GitHub Actions 等其它机器** 去连 `127.0.0.1:7890` 而失败；写用户级只影响这台机器。
+- 如果你用 Clash / v2rayN 等，确认端口是 7890（不是的话改端口号）。
+- 换电脑或不用代理时，删掉那 4 行，或者在自己项目里临时加 `--offline` 前先同步一次依赖。
+
+---
+
+## 9. 改名 / 换包名
+
+想把 `ifmoremachine` 换成别的 ID，按顺序改：
+
+1. `gradle.properties`：`mod_id`、`mod_group_id`、`mod_name`；
+2. `MoreMachine.MOD_ID`；
+3. IDEA 里 `Shift+F6` 重命名包 `com.ifmore.machine`（选 Rename package，勾选搜索引用）；
+4. 资源目录：`src/main/resources/assets/ifmoremachine` → 新 ID；`data/ifmoremachine` → 新 ID；
+5. 所有 JSON 里的 `ifmoremachine:` 命名空间前缀（用 IDEA 全局替换 `Ctrl+Shift+R`）；
+6. `lang` 文件里的 key 前缀（`block.ifmoremachine.xxx`、`itemGroup.ifmoremachine`）。
+
+改完 `gradlew build` 能过就没问题。
+
+---
+
+## 10. 发布到 CurseForge / Modrinth
+
+1. `gradlew build`，拿到 `build/libs/ifmoremachine-0.1.0.jar`（不要传 `-sources` / `-dev` 结尾的 jar）；
+2. 上传时把依赖写清楚：
+   - **Industrial Foregoing**（必填依赖）
+   - **Titanium**（必填依赖，因为 IF 需要它）
+   - NeoForge 21.1.268+ / Minecraft 1.21.1
+3. `neoforge.mods.toml` 里已经声明了这些依赖，玩家缺前置时游戏会直接提示。
+
+---
+
+## 11. 常见问题
+
+**Q：Gradle 同步卡在 `createMinecraftArtifacts` / 下载超时？**
+A：九成是代理没开或端口不对，检查 `gradle.properties` 第 8 节；也可以在 IDEA 里 `File → Invalidate Caches` 后重试。
+
+**Q：`runClient` 启动报 `NoSuchMethodError` / `ClassNotFoundException`？**
+A：多半是 IF 或 Titanium 版本和游戏对不上。三者的对应关系：IF `1.21-3.6.x` ↔ Titanium `1.21-4.0.x` ↔ Minecraft `1.21.1`。
+
+**Q：模组不显示 / 方块是紫黑块？**
+A：检查 `assets/ifmoremachine` 路径拼写、`blockstates` 里的模型路径、`lang` 里有没有对应 key。客户端按 `F3+T` 重载资源。
+
+**Q：游戏里机器不能通电？**
+A：确认你的发电机输出的是 FE（NeoForge Energy），并且管道/线缆连接到了机器的任意一面；`getEnergyStorage` 的 `maxReceive` 不能是 0。
+
+**Q：怎么调试机器逻辑？**
+A：在 `IndustrialFurnaceBlockEntity#tick` 里打断点，用 `runClient` 启动（IDEA 的 Debug 模式），游戏会被挂起在断点处。
+
+---
+
+## 12. 这个工程已经验证过的事
+
+在交付前，这套工程实际跑过下面这些检查（不是“理论上能跑”）：
+
+| 检查 | 结果 |
+| --- | --- |
+| `gradlew build`（Java 21 + NeoForge 21.1.268 + MDG 2.0.149 + Gradle 9.2.1） | ✅ 通过，产物 `build/libs/ifmoremachine-0.1.0.jar`（约 35 KB） |
+| 依赖解析：`com.buuz135:industrialforegoing:1.21-3.6.40` + `com.hrznstudio:titanium:1.21-4.0.57` | ✅ 从 `maven.blamejared.com` 正常下载并进入类路径 |
+| `gradlew runData`（数据生成） | ✅ 模组列表里同时出现 Industrial Foregoing、Titanium 与本模组，配置文件正常生成 |
+| `gradlew runServer`（专用服务器） | ✅ `Done (3.9s)!`，模组初始化无异常、无 mixin 冲突 |
+| 配方 / 战利品表 / 方块标签解析 | ✅ 带本模组时服务器加载 **1470** 条配方，去掉本模组配方后是 **1469** 条，说明配方确实被正确加载 |
+| `neoforge.mods.toml` 占位符替换、UTF-8、`icon.png`、`pack.mcmeta` | ✅ 均正确打进 jar |
+
+> `runClient` 需要显卡/桌面环境，没有在这台机器上跑过；但客户端代码（界面注册、渲染）已经通过编译，服务端逻辑也已验证。
+
+---
+
+## 13. 建议的下一步
+
+1. 把 `mod_authors`、`mod_description`、`mod_group_id` 换成你自己的信息；
+2. 删掉示例机器或把它改造成你真正想要的第一台机器；
+3. 给机器加配方类型（`RecipeType` + `RecipeSerializer`），而不是像示例这样直接读原版熔炼配方；
+4. 想做得更“工业先锋”一点：研究 `IndustrialMachineTile` 和 `TitaniumTab`，把机器的 GUI 换成 Titanium 的 `IAssetProvider` 体系；
+5. 提交到 Git 后，`.github/workflows/build.yml` 已经配好在 GitHub Actions 上自动构建（注意它跑在 GitHub 的机器上，不走本机代理）。

@@ -1,0 +1,6 @@
+{
+  "itemGroup.ifmoremachine": "工业先锋：更多机器",
+  "block.ifmoremachine.industrial_furnace": "工业熔炉",
+  "gui.ifmoremachine.energy": "能量：%s / %s FE",
+  "tooltip.ifmoremachine.industrial_furnace": "消耗能量烧炼物品"
+}

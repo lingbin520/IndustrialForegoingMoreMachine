@@ -1,0 +1,50 @@
+# Industrial Foregoing More Machine - NeoForge 1.21.1 mod metadata
+# Placeholders are filled from gradle.properties during the build.
+
+modLoader = "javafml"
+loaderVersion = "${loader_version_range}"
+license = "${mod_license}"
+issueTrackerURL = "https://github.com/yourname/IndustrialForegoingMoreMachine/issues"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
+authors = "${mod_authors}"
+logoFile = "icon.png"
+displayURL = "https://github.com/yourname/IndustrialForegoingMoreMachine"
+description = '''
+${mod_description}
+'''
+
+# --- NeoForge ---
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neo_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+# --- Minecraft ---
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+# --- Industrial Foregoing (hard dependency, loaded before this mod) ---
+[[dependencies.${mod_id}]]
+modId = "industrialforegoing"
+type = "required"
+versionRange = "[${industrial_foregoing_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+# --- Titanium (Industrial Foregoing's library mod) ---
+[[dependencies.${mod_id}]]
+modId = "titanium"
+type = "required"
+versionRange = "[1.21-4.0.0,)"
+ordering = "AFTER"
+side = "BOTH"
